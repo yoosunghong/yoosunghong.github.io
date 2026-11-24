@@ -586,20 +586,26 @@ function ProjectDetail({ project, lang, navigate }) {
                     <h1 className="project-detail-title">{project.title[lang]}</h1>
                     <p className="project-detail-copy">{project.description[lang]}</p>
 
-                    <div className="project-meta-grid">
+                    {(project.period || project.team || project.role) && <div className="project-meta-grid">
+                        {project.period && (
                         <div>
                             <span>{lang === 'ko' ? '기간' : 'Period'}</span>
                             <strong>{project.period}</strong>
                         </div>
+                        )}
+                        {project.team && (
                         <div>
                             <span>{lang === 'ko' ? '팀' : 'Team'}</span>
                             <strong>{project.team[lang]}</strong>
                         </div>
+                        )}
+                        {project.role && (
                         <div>
                             <span>{lang === 'ko' ? '역할' : 'Role'}</span>
                             <strong>{project.role[lang]}</strong>
                         </div>
-                    </div>
+                        )}
+                    </div>}
 
                     {(project.github || project.youtube) && (
                         <div className="project-external-links" aria-label={lang === 'ko' ? '프로젝트 외부 링크' : 'Project links'}>
@@ -643,7 +649,7 @@ function ProjectDetail({ project, lang, navigate }) {
                             <img src={project.detailImage || project.gif || project.image} alt={project.title[lang]} />
                         </div>
 
-                        <h2 className="section-title small">{lang === 'ko' ? '핵심 작업' : 'Key Work'}</h2>
+                        <h2 className="section-title small">{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
                         <ul className="feature-list">
                             {project.highlights[lang].map((item) => (
                                 <li key={item}>{item}</li>
