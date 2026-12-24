@@ -2,21 +2,31 @@
 
 ### 개요 (Overview)
 
-본 프로젝트는 강화학습을 통해 UE5 에이전트의 EQS(Environment Query System) 가중치를 자동 최적화하는 Dynamic EQS 플러그인을 설계·구현하고, 5v5 팀 기반 거점 점령전 환경에서 MAPPO 학습을 통해 검증했습니다. 이를 통해 에이전트의 공간 탐색 및 이동은 EQS 시스템이 담당하고, 최적 위치 산정은 강화학습 모델이 담당하는 하이브리드 AI 시스템을 구현했습니다.
+본 프로젝트는 UE5 5대5 거점 점령전에서 강화학습으로 EQS(Environment Query System)의 위치 평가 가중치를 제어하는 Dynamic EQS 플러그인을 설계·구현했습니다. MAPPO로 학습한 정책이 7개 가중치를 출력하면, EQS가 후보 위치 48개를 평가하고 이동을 실행합니다. 이어서 "상황에 따라 가중치를 바꾸면 같은 정책의 평균 고정값보다 나은가"를 960경기의 짝 비교로 시험했습니다. 첫 실험에서는 동적 방식이 앞섰고, 재실험에서는 구분되지 않았습니다.
 
-학습 과정에서 팀 기반 협동 행동 유도를 위해 협동 보상 스칼라 설계 대신 아키텍처 차원의 어텐션 메커니즘을 도입했습니다. 이를 통해 각 에이전트가 동료 에이전트를 인지하고 중요 상태 정보를 선택적으로 식별할 수 있도록 하여 협동 전략이 자연스럽게 발현되도록 설계했습니다.
+정책의 관측 인코더에는 Self-Attention과 Cross-Attention을 넣어, 각 에이전트가 아군·적·거점 사이의 관계를 읽은 뒤 EQS 가중치를 정하도록 설계했습니다.
 
-이러한 시스템 전반은 Schola(gRPC) 위에 RL-EQS 통합 미들 레이어를 플러그인으로 추상화하여 다른 UE5 프로젝트에서도 재사용 가능한 구조로 설계했으며, AWS 기반 병렬 학습 파이프라인 구축까지 전 과정을 1인으로 구현했습니다.
+이러한 시스템 전반은 Schola(gRPC) 위에 RL-EQS 통합 미들 레이어를 플러그인으로 추상화하여 다른 UE5 프로젝트에서도 재사용 가능한 구조로 설계했으며, AWS EC2 한 대에서 UE 4개를 병렬로 실행하는 학습 파이프라인까지 전 과정을 1인으로 구현했습니다.
 
 ---
 
 ### 주요 결과
 
+#### 고정 가중치와 동적 가중치 비교
+
+##### 주요 내용
+
+동적 가중치(D)와 같은 정책 출력의 역할별 평균을 고정한 값(M)을 같은 시작 조건에서 짝지어 비교했습니다. 종료 점수 차 D − M은 첫 실험(r1)에서 **+65.9점(95% 구간 +19.5 ~ +115.0)**, 새 시드의 재실험(r2)에서 **+23.3점(−11.3 ~ +55.7)** 이었습니다. r2의 구간은 0을 포함하므로 동적 방식이 평균 고정값보다 낫다고 단정할 수 없습니다. 반면 평균 고정값 M은 수동 상수보다 약 373점 높아, 성능 차이의 대부분은 어떤 벡터를 쓰느냐에서 나왔습니다.
+
+##### 학습한 점
+
+한 번의 실험에서 구간이 0을 벗어나도 새 시드로 다시 확인해야 하며, 분석 기준을 경기 전에 고정해야 결과를 그대로 받아들일 수 있다는 점을 배웠습니다.
+
 #### Schola 기반 강화학습 환경
 
 ##### 주요 내용
 
-언리얼엔진 5를 지원하는 강화학습 플러그인인 Schola(gRPC)와 Ray RLlib 사이에 재사용 가능한 RL-EQS 미들 레이어를 구현하고, 플러그인의 결함을 수정한 PR이 Schola main / v2.1.1 기준으로 머지되었습니다.
+언리얼엔진 5를 지원하는 강화학습 플러그인인 Schola(gRPC)와 Ray RLlib 사이에 재사용 가능한 RL-EQS 미들 레이어를 구현하고, 플러그인의 결함을 수정한 [Schola PR #2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2)가 2026-06-01에 머지되었습니다. 에이전트마다 사망 시점이 다르면 에피소드가 정지하는 문제였습니다. UE에서 종료 상태를 보존하고, Python에서 이미 종료한 에이전트의 반환값을 제외하고, 다음 리셋의 새 관측을 보존하는 순서로 해결했습니다. 이 프로젝트는 Schola 2.0.1을 사용했고, PR은 2.1.1 기준으로 리베이스했습니다.
 
 ##### 학습한 점
 
@@ -26,7 +36,7 @@ Unreal 환경을 RL 학습 루프에 연결할 때는 액션, 관측, 보상뿐 
 
 ##### 주요 내용
 
-에이전트가 개별 개체 정보만 보는 한계를 넘어, 아군·적·거점 사이의 공간 관계를 관측 인코더에서 읽도록 개선했습니다. 동일 조건(66 iteration)에서 Self-Attention 유무를 비교한 A/B 실험 결과, Self-Attention 적용 시 objective coverage가 **0.318 → 0.454 (+43%)** 로 상승했고, 팀 전원이 한 거점에 몰리는 실패 패턴은 **46.5% → 16%** 로 감소했으며, 스크립트 AI 상대 승률은 **0.125 → 0.292(2.3배)** 로 향상되었습니다.
+에이전트가 아군·적·거점 사이의 공간 관계를 관측 인코더에서 읽도록 개선했습니다. 가중치를 매 스텝 바꾸는 두 **동적** 모델의 구조 비교(Cross-only 대 Self+Cross, 각 66 iteration 학습, 24경기, 단일 학습·평가 세션)에서 Self-Attention을 추가한 모델은 최근접 거점 분산도가 **0.318 → 0.454** 로 높았고, 5명 모두 같은 거점이 최근접인 스텝은 **46.5% → 16.0%** 로 적었습니다. 승리는 3/24 대 7/24로, 이 차이만으로 효과를 확정할 수 없습니다. 고정 가중치와의 비교는 위의 별도 실험입니다.
 
 ##### 학습한 점
 
@@ -36,7 +46,7 @@ Unreal 환경을 RL 학습 루프에 연결할 때는 액션, 관측, 보상뿐 
 
 ##### 주요 내용
 
-Scripted AI를 Basic, Standard, Aggressive 3단계 티어로 구성하고 승률 25%, 40% 임계값 기반 승격 구조를 적용했습니다. 최종적으로 2.5M 타임스텝 학습 후 Scripted AI 상대 승률이 0%에서 약 70% 수준까지 상승했습니다.
+Scripted AI를 Basic, Standard, Aggressive 3단계 티어로 구성하고 승률 임계값(현재 코드 기준 55%, 65%)을 넘으면 승격하는 구조를 적용했습니다. 2.5M 타임스텝 학습 동안 훈련 중 집계한 승률이 0%에서 약 70%까지 올랐습니다. 이 값은 훈련 곡선이며, 체크포인트를 따로 평가한 승률이 아닙니다.
 
 ##### 학습한 점
 
@@ -62,11 +72,11 @@ UE5 Gameplay Ability System을 기반으로 Strike의 원거리 전투, Vanguard
 
 강화학습 환경의 보상은 추상 수식만으로 설계하기보다 실제 전투 시스템의 데미지, 치유, 위치, 역할 제약과 연결해야 에이전트 행동이 게임플레이 의도와 맞아진다는 점을 배웠습니다.
 
-#### AWS 클라우드 분산 학습
+#### AWS 클라우드 병렬 학습
 
 ##### 주요 내용
 
-UE5 Linux 빌드를 S3에 적재하고 Docker 기반 학습 스크립트를 EC2에서 실행하는 클라우드 병렬 학습 파이프라인을 구축했습니다.
+UE5 Linux 빌드를 S3에 적재하고 Docker 기반 학습 스크립트를 EC2에서 실행하는 파이프라인을 구축했습니다. 실제 학습은 EC2 한 대에서 UE 4개를 병렬로 실행했습니다. Terraform과 Ray 기반 다중 노드 구성은 확장 설계이며, 다중 노드로 학습한 결과는 없습니다.
 
 ##### 학습한 점
 
@@ -107,13 +117,14 @@ Unreal 기반 RL은 로컬 단일 인스턴스만으로 반복 속도가 부족�
 
 #### 커리큘럼 티어 시스템
 
-**3단계 난이도 티어**(1=Basic, 2=Standard, 3=Aggressive)를 도입하여 초중반은 RL 에이전트의 기본 게임 규칙 학습을 위해 EQS 가중치가 하드코딩된 스크립트 AI를 상대로 학습하고, 이후에는 ONNX 로컬 추론 에이전트와 스크립트 AI를 **3:2 비율로 믹싱**한 대결을 통해 학습 성능을 극대화하고 **과적합 문제, 가위바위보 문제**를 해결하려 하였습니다.
+**3단계 난이도 티어**(1=Basic, 2=Standard, 3=Aggressive)로 나눈 스크립트 AI를 상대로 학습합니다. 상대는 하드코딩된 EQS 가중치를 사용합니다. 제한 시간 전에 끝난 에피소드의 승률이 5 iteration 연속 임계값 이상이면 다음 티어로 승격합니다. 현재 코드에서 최종 상대는 Scripted Tier 3입니다.
 
-| 티어 | 승격 임계값 |
+| 티어 전환 | 승격 임계값(현재 코드) |
 | --- | --- |
-| Tier 1(Script) | 승률 25% 이하 |
-| Tier 2(Script) | 승률 40% 이하 |
-| Tier 3(Self-Play) | 승률 40% 초과 |
+| Tier 1 → 2 | 승률 55% 이상 |
+| Tier 2 → 3 | 승률 65% 이상 |
+
+> **과거 설정과의 구분:** 초기 실험에서는 25%·40% 임계값, 셀프 플레이, ONNX 추론 에이전트와 스크립트 AI의 3:2 혼합도 시도했습니다. 현재 코드에는 이 설정이 없으며, 각 설정을 사용한 시기와 실험은 현재 소스만으로 확정할 수 없습니다.
 
 티어 정보는 `scripted_ai_config.json`에 기록되며, UE5에서 다음 에피소드 리셋 시 자동으로 적용합니다.
 
@@ -121,21 +132,21 @@ Unreal 기반 RL은 로컬 단일 인스턴스만으로 반복 속도가 부족�
 
 #### 관측 공간
 
-218-dim 엔티티 중심(Entity-Centric) 벡터입니다. 아군·적·거점을 고정 크기 슬롯 토큰으로 인코딩하고, 패딩 마스크를 별도로 제공해 중앙 Attention이 유효 엔티티만 처리하도록 합니다.
+226-dim 엔티티 중심(Entity-Centric) 벡터입니다(자신 7 + 아군 72 + 적 64 + 거점 56 + 마스크 24 + 역할 3). 중앙 Critic용 전역 상태 71차원을 더한 학습 입력은 297차원입니다. 아군·적·거점을 고정 크기 슬롯 토큰으로 인코딩하고, 패딩 마스크를 별도로 제공해 중앙 Attention이 유효 엔티티만 처리하도록 합니다.
 
 ##### **에이전트 입력 상태(State) 구성표**
 
 | Index | Dim | 토큰 내용 | 정규화 및 상세 설명 |
 | --- | --- | --- | --- |
 | **\[0 : 7\]** | 7 | 자신 토큰 | 위치/7500(3) + 속도/600(3) + 체력(1) |
-| **\[7 : 71\]** | 64 | 아군 토큰 (8×8) | 상대 위치/8000(3) + 체력(1) + 생존 여부(1) + 클래스 원-핫(3) |
-| **\[71 : 135\]** | 64 | 적 토큰 (8×8) | 상대 위치/8000(3) + 체력(1) + 가시성(1) + 클래스 원-핫(3) |
-| **\[135 : 191\]** | 56 | 거점 토큰 (8×7) | 상대 위치/15000(2) + 높이/1000(1) + 점유(1) + 점령 진행도(1) + 할당 여부(1) + 전략적 가치(1) |
-| **\[191 : 199\]** | 8 | 아군 마스크 | 0=유효, 1=패딩 |
-| **\[199 : 207\]** | 8 | 적 마스크 | 0=유효, 1=패딩 |
-| **\[207 : 215\]** | 8 | 거점 마스크 | 0=유효, 1=패딩 |
-| **\[215 : 218\]** | 3 | 클래스 원-핫 | \[strike, vanguard, support\] |
-| **TOTAL** | **218** |  |  |
+| **\[7 : 79\]** | 72 | 아군 토큰 (8×9) | 상대 위치/8000(3) + 체력(1) + 체력 변화량(1) + 생존 여부(1) + 클래스 원-핫(3) |
+| **\[79 : 143\]** | 64 | 적 토큰 (8×8) | 상대 위치/8000(3) + 체력(1) + 가시성(1) + 클래스 원-핫(3) |
+| **\[143 : 199\]** | 56 | 거점 토큰 (8×7) | 상대 위치/15000(2) + 높이/1000(1) + 점유(1) + 점령 진행도(1) + 할당 여부(1) + 전략적 가치(1) |
+| **\[199 : 207\]** | 8 | 아군 마스크 | 0=유효, 1=패딩 |
+| **\[207 : 215\]** | 8 | 적 마스크 | 0=유효, 1=패딩 |
+| **\[215 : 223\]** | 8 | 거점 마스크 | 0=유효, 1=패딩 |
+| **\[223 : 226\]** | 3 | 클래스 원-핫 | \[strike, vanguard, support\] |
+| **TOTAL** | **226** |  |  |
 
 > **마스크 처리:** Python 정책의 `_safe_mask()`는 모든 슬롯이 패딩일 때 슬롯 0을 강제 언마스크하여 중앙 Attention의 NaN을 방지합니다. 마스크 임계값은 `> 0.5` (float 비교)로, `0.0=유효 / 1.0=패딩` 의미론을 보존합니다.
 
@@ -354,7 +365,7 @@ MAPPO(Multi-Agent PPO)를 채택하여 Continuous 액션 스페이스를 처리�
 
 #### Dual Value Estimation
 
-각 `EntityCentricRLlibModel`은 로컬 Critic(`V_local`, 218-dim 에이전트 관측)과 중앙 Critic(`V_central`, 71-dim 전역 상태)을 학습 가능한 혼합 계수 α로 결합합니다.
+각 `EntityCentricRLlibModel`은 로컬 Critic(`V_local`, 226-dim 에이전트 관측)과 중앙 Critic(`V_central`, 71-dim 전역 상태)을 학습 가능한 혼합 계수 α로 결합합니다.
 
 <img src="/formula/project1/agent_obs_formula.svg" class="project-math-svg" alt="Dual Value Estimation 수식">
 
@@ -394,13 +405,15 @@ config = config.multi_agent(
 
 #### 3\. AWS 병렬 학습 환경 (AWS Parallel Training Environment)
 
-로컬 단일 UE5 인스턴스의 한계를 넘어 클라우드 병렬 환경으로 확장하기 위해 AWS 기반 분산 학습 파이프라인을 구축했습니다. UE5를 Linux 바이너리로 패키징하고 S3에 적재, 학습 스크립트를 Docker 이미지로 EC2 인스턴스에서 실행하여 병렬 학습을 수행합니다.
+로컬 단일 UE5 인스턴스의 한계를 넘어 클라우드에서 병렬로 학습하기 위해 AWS 기반 파이프라인을 구축했습니다. UE5를 Linux 바이너리로 패키징하고 S3에 적재, 학습 스크립트를 Docker 이미지로 EC2 인스턴스에서 실행합니다.
+
+**실제 실행 규모:** EC2 인스턴스 한 대에서 UE5 프로세스 4개를 병렬로 실행했습니다(Fig 12). 아래 구성도와 클러스터 설계는 Terraform과 Ray로 구축한 **다중 노드 확장 설계**이며, 다중 노드 학습의 성능이나 비용은 측정하지 않았습니다.
 
 * * *
 
 #### 전체 인프라 구성
 
-<figure class="project-media"><img src="/images/project1/aws_archi.png" alt="Fig 10. AWS 병렬 학습 인프라 전체 구성도" loading="lazy"><figcaption>Fig 10. AWS 병렬 학습 인프라 전체 구성도</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/aws_archi.png" alt="Fig 10. AWS 병렬 학습 인프라 구성도(다중 노드 확장 설계)" loading="lazy"><figcaption>Fig 10. AWS 병렬 학습 인프라 구성도(다중 노드 확장 설계)</figcaption></figure>
 
 * * *
 
@@ -416,9 +429,9 @@ config = config.multi_agent(
 
 * * *
 
-#### 클러스터 설계 의도
+#### 클러스터 확장 설계
 
-Head 노드(GPU)는 정책 gradient 업데이트를, Worker 노드(CPU Spot)는 UE5 헤드리스 인스턴스 구동 및 롤아웃 수집을 전담합니다. 롤아웃 수집은 중단·재시작이 가능한 stateless 작업이기 때문에 Worker는 Spot 인스턴스로 구성하여 비용을 절감했습니다.
+다중 노드로 확장하면 Head 노드(GPU)는 정책 gradient 업데이트를, Worker 노드(CPU Spot)는 UE5 헤드리스 인스턴스 구동 및 롤아웃 수집을 전담하도록 설계했습니다. 롤아웃 수집은 중단·재시작이 가능한 stateless 작업이기 때문에 Worker에는 비용이 낮은 Spot 인스턴스를 쓰도록 구성했습니다.
 
 * * *
 
@@ -426,11 +439,11 @@ Head 노드(GPU)는 정책 gradient 업데이트를, Worker 노드(CPU Spot)는 
 
 1.  Docker 이미지 빌드 → ECR Push
 2.  Ray 클러스터 기동 (`ray up`) → 학습 스크립트 업로드
-3.  Worker 4개가 병렬로 UE5 롤아웃 수집 → `train_batch_size=4096` 배치 구성
-4.  Head GPU에서 PPO gradient 업데이트 → 10 이터레이션마다 S3 체크포인트 동기화
+3.  한 인스턴스의 env\_runner 4개가 병렬로 UE5 롤아웃 수집 → `train_batch_size=4096` 배치 구성
+4.  GPU에서 PPO gradient 업데이트 → 10 이터레이션마다 S3 체크포인트 동기화
 5.  신규 최고 승률 달성 시 `best/` 경로에 즉시 추가 동기화
 
-`ray down` 시 모든 인스턴스가 즉시 종료되며, S3 체크포인트는 유지되어 재기동 시 이어서 학습할 수 있습니다.
+`ray down` 시 인스턴스가 즉시 종료되며, S3 체크포인트는 유지되어 재기동 시 이어서 학습할 수 있습니다.
 
 <div class="project-media-grid"><figure class="project-media"><img src="/images/project1/aws_ec2.png" alt="Fig 11. AWS EC2 인스턴스" loading="lazy"><figcaption>Fig 11. AWS EC2 인스턴스</figcaption></figure><figure class="project-media"><img src="/images/project1/aws_ps.png" alt="Fig 12. ps aux 커맨드로 확인한 4개의 PID(UE5 프로세스)" loading="lazy"><figcaption>Fig 12. ps aux 커맨드로 확인한 4개의 PID(UE5 프로세스)</figcaption></figure></div>
 
@@ -500,10 +513,10 @@ Python / RLlib 측:
 
 #### Result
 
--   **Upstream PR 머지 완료**: 시차 사망(staggered death) 처리 수정이 [GPUOpen-LibrariesAndSDKs/Schola#2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2)를 통해 Schola에 반영되었고, 현재 main / Schola v2.1.1 기준으로 rebase되었습니다.
+-   **Upstream PR 머지 완료**: 시차 사망(staggered death) 처리 수정이 [GPUOpen-LibrariesAndSDKs/Schola#2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2)를 통해 Schola에 반영되었고, 2026-06-01에 머지되었습니다. PR은 당시 main / Schola v2.1.1 기준으로 rebase했으며, 이 프로젝트가 사용한 버전은 Schola 2.0.1입니다.
 -   **학습 안정성 확보**: 에이전트별 종료 시점이 달라 RLlib이 이미 사망한 에이전트의 액션을 더 이상 보내지 않는 `NEXT_STEP` 멀티 에이전트 환경에서 프리징을 해결했습니다.
 -   **데이터 무결성**: RLlib으로 observation과 reward를 반환하기 전에 stale dead-agent 데이터를 제거하여, mixed/invalid agent 데이터가 학습 배치에 섞이지 않도록 했습니다.
--   **검증**: `RayEnv`와 `RayVecEnv`의 시차 사망 처리 동작에 대한 집중 테스트와 실제 Unreal/RLlib 연동 검증 스크립트를 추가했습니다.
+-   **검증**: `RayEnv`와 `RayVecEnv`의 시차 사망 처리 동작에 대한 집중 테스트(PR 기록 기준 10건 통과)와 실제 Unreal/RLlib 연동 검증 스크립트를 추가했습니다.
 
 <div class="project-media-grid"><figure class="project-media"><img src="/images/project1/pr1.png" alt="Fig 18. 머지된 Schola Pull Request" loading="lazy"><figcaption>Fig 18. 머지된 Schola Pull Request</figcaption></figure><figure class="project-media"><img src="/images/project1/pr2.png" alt="Fig 19. Schola PR 변경 사항 및 테스트" loading="lazy"><figcaption>Fig 19. Schola PR 변경 사항 및 테스트</figcaption></figure></div>
 
@@ -523,7 +536,7 @@ Python / RLlib 측:
 
 #### Cause
 
-218-dim 관측 벡터에서 각 엔티티 슬롯은 선형 인코더(`nn.Linear`)를 통해 먼저 독립적으로 임베딩됩니다. 이 상태에서 Self Token 하나가 Cross-Attention의 Query로 엔티티 집합을 조회하면, Attention weight는 "Self 관점에서 각 엔티티가 얼마나 참고할 만한가"를 나타냅니다.
+226-dim 관측 벡터에서 각 엔티티 슬롯은 선형 인코더(`nn.Linear`)를 통해 먼저 독립적으로 임베딩됩니다. 이 상태에서 Self Token 하나가 Cross-Attention의 Query로 엔티티 집합을 조회하면, Attention weight는 "Self 관점에서 각 엔티티가 얼마나 참고할 만한가"를 나타냅니다.
 
 하지만 Key/Value로 들어가는 엔티티 토큰 자체가 서로를 참조한 적이 없기 때문에, **엔티티 간 상대적 관계**(밀집도, 협공 패턴, 동일 거점 중복)는 Cross-Attention weight에 직접 반영되기 어렵습니다. Cross-Attention은 이미 주어진 엔티티 표현을 선택적으로 집약할 수는 있지만, 엔티티들 사이의 관계 표현을 새로 만들어 주지는 못했습니다.
 
@@ -585,9 +598,9 @@ def _safe_mask(m: torch.Tensor) -> torch.Tensor:
 | ONNX 호환성 | opset 14 — UE5 NNE 변경 없음 |
 | C++ 수정 | 없음 (패딩 마스크 레이아웃 재사용) |
 
-이 문제는 단순한 설계 가설이 아니라 실제 Unreal 평가 로그에서 확인되었습니다. 최종 Self+Cross Attention 체크포인트를 24 episode, 15,715 team-step 동안 평가한 결과, 실현 위치 기준 objective coverage는 **0.454**, 평균 unique objective는 **2.27 / 5**, 가장 붐비는 거점의 평균 군집 크기는 **3.36명**이었습니다. 5명과 5개 거점 구조에서는 “두 명 이상이 같은 거점을 선택했는가”라는 이진 duplicate rate가 거의 항상 1.0으로 포화되어, coverage와 max-cluster size를 핵심 지표로 사용했습니다.
+이 문제는 단순한 설계 가설이 아니라 실제 Unreal 평가 로그에서 확인되었습니다. 최종 Self+Cross Attention 체크포인트를 24 episode, 15,715 team-step 동안 평가한 결과, 최근접 거점 분산도는 **0.454**, 5명의 최근접 거점 고유 수는 평균 **2.27 / 5**, 같은 거점이 최근접인 최대 인원은 평균 **3.36명**이었습니다. 두 명 이상의 최근접 거점이 같은지를 나타내는 이진 duplicate rate는 거의 항상 1.0으로 포화되어, 분산도와 max-cluster size를 핵심 지표로 사용했습니다.
 
-실증 결과는 위의 **"Attention 패턴 실증 분석"** 섹션에서 확인할 수 있습니다. 특히 동일 조건(66 iteration)에서 Self-Attention을 끈 모델을 추가로 학습해 비교한 통제된 A/B ablation으로 기여를 직접 확인했습니다: Self-Attention 적용 시 objective coverage가 **0.318 → 0.454 (+43%)**, '전원이 한 거점에 몰리는' 실패 패턴이 **46.5% → 16%**로 감소했고, 승률은 **0.125 → 0.292(2.3배)**로 향상되었습니다(보상은 거의 동일)—인코더 개선이 관계 인식 자체를 넘어 팀 분산을 실제로 개선했음을 보여줍니다.
+측정 방법과 전체 결과는 아래 **"Attention 패턴 실증 분석"** 섹션에 있습니다. Self-Attention을 끈 모델을 같은 66 iteration으로 학습해 비교했을 때, 최근접 거점 분산도는 **0.318 → 0.454**, 5명 모두 같은 거점이 최근접인 스텝은 **46.5% → 16.0%** 였습니다. 승리는 3/24 대 7/24로 보조 지표이며, 모델마다 학습과 평가를 한 번씩만 한 결과입니다.
 
 * * *
 
@@ -688,7 +701,11 @@ void ADEGymConnectorManager::Tick(float DeltaTime)
 
 #### 핵심 결론
 
-Self-Attention은 보상 크기를 단순히 키운 것이 아니라, 에이전트가 행동을 결정하기 전에 아군·적·거점 사이의 공간 관계를 읽도록 만드는 관측 인코더 역할을 했습니다. 동일 조건의 A/B 평가에서 Self-Attention을 추가한 모델은 objective coverage를 **0.318 → 0.454(+43%)** 로 높였고, 팀 전원이 한 거점에 몰리는 실패 패턴을 **46.5% → 16.0%** 로 줄였으며, 스크립트 AI 상대 승률을 **0.125 → 0.292(2.3배)** 로 개선했습니다. 평균 에피소드 보상은 거의 동일했기 때문에, 개선의 핵심은 보상 총량보다 **팀이 거점에 분산되는 방식** 에 있었습니다.
+이 절은 가중치를 매 스텝 바꾸는 두 **동적** 모델의 구조를 비교합니다(Cross-only 대 Self+Cross, 각 24경기, 단일 학습·평가 세션). 고정 가중치 대비 동적 가중치의 효과를 보여 주는 근거가 아니며, 그 비교는 아래 **"고정 가중치와 동적 가중치 비교"** 절에서 다룹니다.
+
+Self-Attention을 추가한 모델은 최근접 거점 분산도가 **0.318 → 0.454** 로 높았고, 5명 모두 같은 거점이 최근접인 스텝은 **46.5% → 16.0%** 로 적었습니다. 평균 에피소드 보상은 거의 같았으므로, 두 모델의 차이는 보상 총량보다 **팀이 거점 주변에 퍼지는 방식** 에서 나타났습니다.
+
+> **최근접 거점 분산도의 정의:** 팀 스텝마다 5명이 각자 가장 가까운 거점을 구하고, 그 고유 개수를 5로 나눈 값입니다. 점령률, 점령 구역 진입률, 거점 소유 시간과는 다른 지표입니다. 아래 그림에는 objective coverage로 표기되어 있습니다.
 
 #### 검증 설계
 
@@ -700,31 +717,33 @@ Self-Attention은 보상 크기를 단순히 키운 것이 아니라, 에이전�
 | 대형 변화 민감도 | 아군 Self-Attention DeltaMax: Vanguard 0.1086, Strike 0.0945, Support 0.0582. 적군 DeltaMax: Strike 0.1165 | Vanguard는 아군 대형 변화에, Strike는 적군 집결 변화에 더 민감하게 반응했습니다. |
 | Self → Cross 전달 | 전체 Self-Cross consistency 0.639, Vanguard 0.917, Strike ally Cross TV shift 0.1347 | Self-Attention에서 형성된 문맥 변화가 행동 직전 Cross-Attention 분포까지 전달되었습니다. |
 | 중복 회피 proxy | Strike의 crowded-objective avoidance proxy에서 Self-Attention gain **+0.0178** | 중복 회피 신호는 Strike에서 가장 뚜렷했으며, 모든 역할에 동일하게 나타나는 보편 효과는 아니었습니다. |
-| Unreal 행동 평가 | coverage 0.454, 평균 unique objective 2.27/5, 평균 max-cluster size 3.36명 | 실제 플레이에서는 군집 문제가 일부 남았지만, A/B ablation에서 Self-Attention이 군집을 의미 있게 줄였습니다. |
+| Unreal 행동 평가 | 최근접 거점 분산도 0.454, 최근접 거점 고유 수 평균 2.27/5, 평균 max-cluster size 3.36명 | 실제 플레이에는 군집이 일부 남았고, A/B 비교에서는 Self-Attention을 추가한 모델의 군집이 더 작았습니다. |
 
 <figure class="project-media"><img src="/images/project1/attn_probe_metric_summary.png" alt="Attention probe metric summary" loading="lazy"><figcaption>Fig 25. Attention probe metric summary</figcaption></figure>
 
 <figure class="project-media"><img src="/images/project1/unreal_eval_behavior_metrics.png" alt="Unreal evaluation behaviour metrics" loading="lazy"><figcaption>Fig 26. Unreal 행동 평가 지표</figcaption></figure>
 
-<figure class="project-media"><img src="/images/project1/unreal_eval_clustering_profile.png" alt="Unreal objective clustering profile" loading="lazy"><figcaption>Fig 27. Objective coverage 및 clustering profile</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/unreal_eval_clustering_profile.png" alt="Unreal objective clustering profile" loading="lazy"><figcaption>Fig 27. 최근접 거점 분산도 및 clustering profile</figcaption></figure>
 
 #### A/B Ablation: Self-Attention 유무 비교
 
-Self-Attention을 끈 모델(`USE_SELF_ATTN=0`, Cross-Attention 전용 변형)을 최종 Self+Cross 모델과 같은 맵, 같은 스크립트 AI 난이도, 같은 MAPPO 설정, 같은 **66 iteration / 약 136만 agent-step** 조건으로 학습했습니다. 이후 두 체크포인트를 동일한 24-episode·8-environment 프로토콜로 평가했습니다. 두 모델의 유일한 구조적 차이는 Self-Attention 블록이므로, 아래 차이는 관측 인코더의 관계 인식 효과로 해석할 수 있습니다.
+Self-Attention을 끈 모델(`USE_SELF_ATTN=0`, Cross-Attention 전용 변형)을 최종 Self+Cross 모델과 같은 맵, 같은 스크립트 AI 난이도, 같은 MAPPO 설정, 같은 **66 iteration / 약 136만 agent-step** 조건으로 학습했습니다. 이후 두 체크포인트를 동일한 24-episode·8-environment 프로토콜로 평가했습니다. 두 모델의 유일한 구조적 차이는 Self-Attention 블록이므로, 아래 차이는 관측 인코더의 영향으로 해석할 수 있습니다. 다만 모델마다 학습과 평가를 한 번씩만 했으므로 시드에 따른 변동은 분리하지 못했습니다.
 
-| 지표 (실현 위치/nearest 기준) | Cross-only | Self + Cross | 변화 |
+| 지표 (최근접 거점 기준) | Cross-only | Self + Cross | 변화 |
 | --- | --- | --- | --- |
-| Objective coverage | 0.318 | **0.454** | **+0.136 (+43%)** |
-| 평균 unique objective (5개 중) | 1.59 | **2.27** | **+0.68** |
+| 최근접 거점 분산도 (고유 수 ÷ 5) | 0.318 | **0.454** | **+0.136** |
+| 최근접 거점 고유 수 평균 (5개 중) | 1.59 | **2.27** | **+0.68** |
 | 최대 군집 크기 (낮을수록 좋음) | 4.10 | **3.36** | **−0.74명** |
-| 전원(5명)이 한 거점에 몰린 스텝 비율 | 46.5% | **16.0%** | **−30.5%p** |
-| Coverage 추이 (초반 → 후반) | 0.28 → 0.32 (정체) | 0.36 → 0.52 (상승) | 에피소드 진행 중 분산 개선 |
-| 스크립트 AI 상대 승률 | 0.125 (3/24) | **0.292 (7/24)** | **+0.167 (2.3배)** |
+| 5명 모두 같은 거점이 최근접인 스텝 비율 | 46.5% | **16.0%** | **−30.5%p** |
+| 분산도 추이 (초반 → 후반) | 0.28 → 0.32 (정체) | 0.36 → 0.52 (상승) | 에피소드 진행 중 분산 개선 |
+| 스크립트 AI 상대 승리 (보조 지표) | 3/24 | 7/24 | +4경기 |
 | 평균 에피소드 보상 | 152.7 | 148.9 | −3.8 (거의 동일) |
 
-<figure class="project-media"><img src="/images/project1/attn_ab_self_attn_effect.png" alt="학습된 A/B ablation: Cross-only vs Self+Cross — Self-Attention 효과" loading="lazy"><figcaption>Fig 28. 학습된 A/B ablation: Self-Attention 추가 시 objective coverage 상승, 군집 감소, 승률 2배 이상.</figcaption></figure>
+승리 수의 차이는 4경기이며, 양측 Fisher 정확검정의 p값은 약 0.286입니다. 이 표본으로는 승률에 대한 효과를 확정할 수 없습니다.
 
-<figure class="project-media"><img src="/images/project1/attn_ab_clustering_comparison.png" alt="A/B 군집 비교: unique-objective 분포 및 에피소드 진행에 따른 coverage" loading="lazy"><figcaption>Fig 29. Self-Attention 적용 전후의 unique-objective 분포와 에피소드 진행에 따른 coverage 변화.</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/attn_ab_self_attn_effect.png" alt="학습된 A/B ablation: Cross-only vs Self+Cross — Self-Attention 효과" loading="lazy"><figcaption>Fig 28. 두 동적 모델의 A/B 비교: 최근접 거점 분산도, 군집 크기, 승률(3/24 대 7/24, 보조 지표).</figcaption></figure>
+
+<figure class="project-media"><img src="/images/project1/attn_ab_clustering_comparison.png" alt="A/B 군집 비교: unique-objective 분포 및 에피소드 진행에 따른 coverage" loading="lazy"><figcaption>Fig 29. Self-Attention 유무에 따른 최근접 거점 고유 수 분포와 에피소드 진행에 따른 분산도 변화.</figcaption></figure>
 
 #### Attention Weight 시각 분석
 
@@ -764,6 +783,65 @@ Cross-Attention은 Self Token이 Query가 되어 아군·적·거점 토큰을 �
 
 * * *
 
+### 고정 가중치와 동적 가중치 비교
+
+상황에 따라 EQS 가중치를 바꾸면 같은 정책의 평균 고정값보다 나은지 시험했습니다. 답은 **"첫 실험에서는 앞섰고, 재실험에서는 구분되지 않았다"** 입니다. 두 실험의 분석 기준은 각 평가 경기를 치르기 전에 고정했습니다.
+
+#### 첫 실험 (r1)
+
+같은 144개 시작 조건에서 세 방식을 각각 치렀습니다(총 432경기, 모두 유효). 맵은 Crosscourt\_5v5, 상대는 스크립트 AI(Tier 3), 경기는 600점 선취 또는 300초입니다.
+
+| 방식 | 매 스텝 보내는 값 | Blue 점수 차 (평균 ± 표준편차) | 승 / 패 |
+| --- | --- | --- | --- |
+| H · 수동 | 스크립트 AI의 역할별 상수 | −292.7 ± 182.4 | 9 / 135 |
+| M · 평균 | 정책 출력의 역할별 평균 | +80.2 ± 248.2 | 96 / 48 |
+| D · 동적 | 현재 상태에 대한 정책 출력 | +146.2 ± 243.6 | 101 / 43 |
+
+| 비교 (같은 시작 조건끼리) | 추정값 | 95% 구간 |
+| --- | --- | --- |
+| D − M (주 비교) | +65.9 | \[+19.5, +115.0\] |
+| D − H (보조 비교) | +438.9 | \[+399.2, +481.2\] |
+
+-   동적 방식은 같은 정책의 평균 벡터보다 600점 경기에서 약 66점 앞섰습니다. 구간은 0을 포함하지 않지만 승수는 101 대 96으로 비슷하고, 18개 블록 중 5개에서는 평균 벡터가 앞섰습니다. **아래 재실험에서는 이 차이가 확인되지 않았습니다.**
+-   수동 상수와의 차이는 대부분 벡터 자체에서 나옵니다. 고정한 평균 벡터 M이 이미 H보다 약 373점 높습니다.
+
+<figure class="project-media"><img src="/images/project1/fixed_dynamic_r1_blocks.svg" alt="r1의 블록별 D − M, D − H 점수 차" loading="lazy"><figcaption>Fig 39. r1의 블록별 점수 차(D − M, D − H). 양수는 동적 방식이 앞선 블록입니다.</figcaption></figure>
+
+#### 재실험 (r2)
+
+H와 M 사이의 고정 후보 5개를 개발용 240경기로 비교해 가장 좋은 하나를 고른 뒤, 새 시드의 시작 조건 144개에서 동적 방식과 겨뤘습니다(평가 288경기, 총 528경기 모두 유효).
+
+| 고정 후보 (H에서 M으로 섞은 비율) | 0 (= H) | 0.25 | 0.5 | 0.75 | 1 (= M) |
+| --- | --- | --- | --- | --- | --- |
+| Blue 점수 차 평균 (각 48경기) | −303.6 | −278.0 | −170.1 | −53.5 | **+136.8** |
+
+| 방식 (각 144경기) | Blue 점수 차 (평균 ± 표준편차) | 승 / 패 |
+| --- | --- | --- |
+| 고른 고정값 (= M) | +86.9 ± 244.9 | 90 / 54 |
+| D · 동적 | +110.1 ± 230.2 | 98 / 46 |
+
+| 비교 | 추정값 | 95% 구간 |
+| --- | --- | --- |
+| D − 고른 고정값 (주 비교) | +23.3 | \[−11.3, +55.7\] |
+
+-   고른 고정값이 M 그대로였으므로 이 비교는 첫 실험의 D − M을 새 시드로 다시 한 것입니다. 방향은 같지만 구간이 0을 포함합니다. 두 실험을 함께 보면 동적 방식이 평균 고정값보다 낫다고 단정할 수 없습니다. 두 방식이 같다는 증명도 아닙니다.
+-   고정값끼리는 차이가 뚜렷합니다. 수동 상수 H에서 정책 평균 M으로 갈수록 점수가 단조롭게 올랐습니다.
+-   비용도 다릅니다. 동적 방식은 에이전트마다 스텝당 추론 1회(CPU 1스레드에서 1.5~1.8 ms, 오프라인 측정)가 필요하고, 고정값은 추론이 필요 없습니다.
+
+<figure class="project-media"><img src="/images/project1/fixed_dynamic_r2_blocks.svg" alt="r2의 블록별 D − 고정값 점수 차" loading="lazy"><figcaption>Fig 40. r2의 블록별 점수 차(D − 고른 고정값)</figcaption></figure>
+
+#### 결론의 범위와 한계
+
+-   체크포인트 하나, 학습하지 않은 맵, 스크립트 상대에서 얻은 결과입니다. M은 같은 정책에서 얻은 값이므로, 잘 튜닝한 고정값보다 동적 방식이 낫다는 근거는 아닙니다.
+-   고정 후보는 H와 M을 잇는 직선 위 5점뿐입니다. M보다 좋은 고정값이 있는지는 시험하지 않았습니다.
+-   같은 시드는 시작 조건만 고정합니다. 같은 조건에서 H를 반복했을 때 점수 차가 평균 183.6점 달라졌습니다(파일럿 24쌍). 그래서 분석 단위는 경기가 아니라 블록입니다. 블록은 실험마다 18개이고 이어서 실행했으므로 블록 간 상관이 남아 있을 수 있습니다.
+-   r1의 역할 배치별 D − M 평균은 +18.0, +84.5, +95.3입니다. 사전 지정하지 않은 사후 분석입니다.
+-   `EnemyVisibility` 가중치는 이 빌드에서 EQS 점수를 거의 바꾸지 않습니다. 세 방식이 같은 질의를 쓰므로 비교는 성립합니다.
+
+원자료: [r1 결과표](https://github.com/yoosunghong/Dynamic-EQS/blob/main/experiments/project1_fixed_vs_dynamic/runs/r1/analysis.md) · [r2 결과표](https://github.com/yoosunghong/Dynamic-EQS/blob/main/experiments/project1_fixed_vs_dynamic/runs/r2/analysis.md)
+
+* * *
+
 ### 결과 (Results)
 
 #### 학습 결과
@@ -790,7 +868,7 @@ Cross-Attention은 Self Token이 Query가 되어 아군·적·거점 토큰을 �
 
 #### 승률
 
-스크립티드 AI와의 승률은 초기 0%에서 70% 수준으로 상승했습니다. 중간의 승률 저하는 스크립티드 AI의 티어가 상승하면서 발생한 일시적인 현상으로, 이후 다시 승률을 회복하면서 RL 에이전트가 정상적으로 게임 규칙을 학습했음을 확인했습니다.
+아래는 훈련 중 집계한 승률입니다. 스크립트 AI 상대 승률이 초기 0%에서 약 70%까지 올랐고, 중간의 하락은 상대 티어가 오른 시점에 나타났습니다. 체크포인트를 따로 평가한 결과(Self+Cross 7/24, Cross-only 3/24)와는 조건이 다르므로 직접 비교할 수 없습니다.
 
 <figure class="project-media"><img src="/images/project1/win_rate.png" alt="Fig 24. win rate" loading="lazy"><figcaption>Fig 24. win rate</figcaption></figure>
 
@@ -808,7 +886,7 @@ Cross-Attention은 Self Token이 Query가 되어 아군·적·거점 토큰을 �
 
 MuZero에서 영감을 받아 초기에는 셀프 플레이(Self-Play) 방식으로 처음부터 학습을 시도했습니다. 그러나 3가지 역할 타입(Strike / Support / Vanguard), 변동하는 아군·적 수, 거점 점령 상태 등 환경 복잡도가 높은 상황에서는 양측이 동시에 발전하는 과정에서 보상이 수렴하지 않고 정책 붕괴(Policy Collapse)가 반복적으로 발생했습니다.
 
-이를 해결하기 위해 초반 게임 규칙의 학습을 담당할 고정된 스크립트 AI 대전으로 학습을 수행하고, 이후에 셀프 플레이와 스크립트 AI를 믹싱하여 성능을 극대화했습니다.
+이를 해결하기 위해 초반 게임 규칙의 학습을 담당할 고정된 스크립트 AI 대전으로 학습을 수행하고, 이후에 셀프 플레이와 스크립트 AI를 섞는 방식도 시도했습니다. 현재 코드는 스크립트 AI만 상대로 사용합니다.
 
 * * *
 

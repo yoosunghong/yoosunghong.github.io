@@ -2,15 +2,27 @@
 
 ### Overview
 
-This project involved designing and implementing a Dynamic EQS plugin that automatically optimizes the EQS (Environment Query System) weights of UE5 agents through reinforcement learning, validated in a 5v5 team-based capture point environment using MAPPO. The result is a hybrid AI system in which the EQS handles agent spatial navigation and movement, while the reinforcement learning model is responsible for determining optimal positioning.
+This project designs and implements Dynamic EQS, a plugin that uses reinforcement learning to control the scoring weights of the UE5 EQS (Environment Query System) in a 5v5 capture-point match. A MAPPO-trained policy outputs 7 weights; the EQS then scores 48 candidate positions and executes the movement. A paired experiment of 960 matches asked whether changing the weights per state beats sending the same policy's mean vector. The dynamic arm was ahead in the first experiment, and the follow-up could not separate the two.
 
-To address unstable cooperation signals, the policy architecture was changed so that agents could read entity relationships before producing EQS weights. The final claim is intentionally narrow: role-specific policies and rewards shaped the roles, while Self-Attention and Cross-Attention improved how each role interpreted allies, enemies, and objectives.
+The policy's observation encoder uses Self-Attention and Cross-Attention so that each agent reads the relationships among allies, enemies, and objectives before producing EQS weights. Role-specific policies and rewards shaped the roles themselves.
 
-The entire system was built around a RL-EQS integration middleware layer on top of Schola (gRPC), abstracted as a plugin for reusability across other UE5 projects. The full pipeline — from system design through to AWS-based parallel training infrastructure — was implemented end-to-end by a single developer.
+The entire system was built around a RL-EQS integration middleware layer on top of Schola (gRPC), abstracted as a plugin for reusability across other UE5 projects. The full pipeline — from system design through to a training pipeline running four UE5 processes in parallel on one AWS EC2 instance — was implemented end-to-end by a single developer.
 
 * * *
 
 ### Key Results
+
+#### Fixed vs. Dynamic Weights
+
+Paired Experiment
+
+Measured Result
+
+Compared dynamic weights (D) with the per-role mean of the same policy's outputs held fixed (M), paired by starting condition. The final score margin D − M was **+65.9 points (95% interval +19.5 to +115.0)** in the first experiment (r1) and **+23.3 points (−11.3 to +55.7)** in a repeat on new seeds (r2). The r2 interval contains zero, so the two experiments do not establish that dynamic weights beat the mean fixed vector. The fixed mean M was already about 373 points above the hand-set constants, so most of the performance came from which vector is sent.
+
+What I Learned
+
+Learned that an interval excluding zero in one experiment still needs a repeat on new seeds, and that fixing the analysis rules before the matches makes it possible to take the result as it comes.
 
 #### Schola-based RL Environment
 
@@ -18,7 +30,7 @@ Environment
 
 Measured Result
 
-Implemented a reusable RL-EQS middleware layer between Ray RLlib and Schola (a gRPC-based RL plugin for Unreal Engine 5), and had a bug-fixing PR merged into Schola's main branch / v2.1.1.
+Implemented a reusable RL-EQS middleware layer between Ray RLlib and Schola (a gRPC-based RL plugin for Unreal Engine 5), and had a bug fix merged upstream as [Schola PR #2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2) on 2026-06-01. Episodes froze when agents died at different times. The fix preserves the terminal state in UE, drops the return values of already-terminated agents in Python, and keeps the fresh observations of the next reset. This project uses Schola 2.0.1; the PR was rebased onto 2.1.1.
 
 What I Learned
 
@@ -30,7 +42,7 @@ Empirical Analysis
 
 Measured Result
 
-Improved the observation encoder so agents could read spatial relationships among allies, enemies, and objectives instead of treating each entity as isolated information. In a controlled A/B ablation with the same 66-iteration setup, adding Self-Attention raised objective coverage from **0.318 to 0.454 (+43%)**, reduced the whole-team-on-one-objective failure mode from **46.5% to 16.0%**, and improved the win rate against scripted AI from **0.125 to 0.292 (2.3x)**.
+Improved the observation encoder so agents could read spatial relationships among allies, enemies, and objectives. This compares the architecture of two **dynamic** models that both change weights every step (Cross-only vs. Self+Cross, 66 training iterations and 24 matches each, a single training and evaluation session). With Self-Attention, nearest-objective spread was higher (**0.318 → 0.454**) and fewer steps had all five agents nearest to the same objective (**46.5% → 16.0%**). Wins were 3/24 vs. 7/24, a difference too small to establish an effect. The comparison with fixed weights is the separate experiment above.
 
 What I Learned
 
@@ -42,7 +54,7 @@ Training Method
 
 Measured Result
 
-Structured Scripted AI into a 3-tier difficulty system (Basic, Standard, Aggressive) with a promotion mechanism based on 25% and 40% win-rate thresholds. Successfully raised the win rate against Scripted AI from 0% to approximately 70% after 2.5M timesteps of training.
+Structured Scripted AI into a 3-tier difficulty system (Basic, Standard, Aggressive) with promotion at win-rate thresholds (55% and 65% in the current code). Over 2.5M timesteps, the win rate measured during training rose from 0% to approximately 70%. This is the training curve, not the win rate of a separately evaluated checkpoint.
 
 What I Learned
 
@@ -72,13 +84,13 @@ What I Learned
 
 Learned that RL rewards should be connected to the damage, healing, position, and role constraints of the actual combat system rather than being designed through abstract formulas alone to align agent behaviors with gameplay intent.
 
-#### AWS Cloud Distributed Training
+#### AWS Cloud Parallel Training
 
 Infrastructure
 
 Measured Result
 
-Established a cloud parallel training pipeline by packaging the UE5 Linux build to S3 and running Docker-based training scripts on EC2 instances.
+Built a pipeline that packages the UE5 Linux build to S3 and runs Docker-based training scripts on EC2. Actual training ran four UE5 processes in parallel on a single EC2 instance. The Terraform and Ray multi-node setup is a scale-out design, and there are no multi-node training results.
 
 What I Learned
 
@@ -129,12 +141,14 @@ Due to the complex mix of the three agent classes, which makes Self-Play less ef
 
 #### Curriculum Tier System
 
-The Scripted AI is divided into **three difficulty tiers**: 1 (Basic), 2 (Standard), and 3 (Aggressive). When the RL team's win rate exceeds a specific promotion threshold over a set period, the system automatically transitions to the next tier.
+The Scripted AI is divided into **three difficulty tiers**: 1 (Basic), 2 (Standard), and 3 (Aggressive). When the win rate over episodes that end before the time limit stays at or above the threshold for 5 consecutive iterations, the system moves to the next tier. In the current code the final opponent is Scripted Tier 3.
 
-| Tier Transition | Promotion Threshold |
+| Tier Transition | Promotion Threshold (current code) |
 | --- | --- |
-| Tier 1 → 2 | 25% or higher |
-| Tier 2 → 3 | 40% or higher |
+| Tier 1 → 2 | 55% or higher |
+| Tier 2 → 3 | 65% or higher |
+
+> **Earlier settings:** Early experiments also tried 25% and 40% thresholds, self-play, and a 3:2 mix of ONNX-inference agents and Scripted AI. None of these are in the current code, and the current source alone cannot establish which experiment used which setting, or when.
 
 This system was implemented to prevent overfitting to lower difficulties and to gradually expose the agents to stronger opponents. Tier information is stored in `scripted_ai_config.json`, and UE5’s `LoadTierFromConfig()` applies the update automatically during the next episode reset.
 
@@ -142,21 +156,21 @@ This system was implemented to prevent overfitting to lower difficulties and to 
 
 #### Observation Space
 
-A **218-dimensional Entity-Centric vector** generated by `FDEObservationV2::ToFlatArray()`. It encodes allies, enemies, and strategic bases into fixed-size slot tokens. A separate padding mask is provided to ensure the Python-based **MultiheadAttention** mechanism processes only valid entities.
+A **226-dimensional Entity-Centric vector** generated by `FDEObservationV2::ToFlatArray()` (self 7 + allies 72 + enemies 64 + bases 56 + masks 24 + role 3). Adding the 71-dim global state for the centralized critic gives a 297-dim training input. It encodes allies, enemies, and strategic bases into fixed-size slot tokens. A separate padding mask is provided to ensure the Python-based **MultiheadAttention** mechanism processes only valid entities.
 
 **Agent Input State Configuration**
 
 | Index | Dim | Token Content | Normalization & Details |
 | --- | --- | --- | --- |
 | **\[0 : 7\]** | 7 | Self Token | Pos/7500(3) + Vel/600(3) + Health(1) |
-| **\[7 : 71\]** | 64 | Ally Tokens (8×8) | Rel\\\_Pos/8000(3) + HP(1) + Alive(1) + Class One-hot(3) |
-| **\[71 : 135\]** | 64 | Enemy Tokens (8×8) | Rel\\\_Pos/8000(3) + HP(1) + Visibility(1) + Class One-hot(3) |
-| **\[135 : 191\]** | 56 | Base Tokens (8×7) | Rel\\\_Pos/15000(2) + Height/1000(1) + Occupancy(1) + Progress(1) + Assigned(1) + Strat\\\_Value(1) |
-| **\[191 : 199\]** | 8 | Ally Mask | 0 = Valid, 1 = Padding |
-| **\[199 : 207\]** | 8 | Enemy Mask | 0 = Valid, 1 = Padding |
-| **\[207 : 215\]** | 8 | Base Mask | 0 = Valid, 1 = Padding |
-| **\[215 : 218\]** | 3 | Class One-hot | \[strike, vanguard, support\] |
-| **TOTAL** | **218** |  |  |
+| **\[7 : 79\]** | 72 | Ally Tokens (8×9) | Rel\\\_Pos/8000(3) + HP(1) + HP Delta(1) + Alive(1) + Class One-hot(3) |
+| **\[79 : 143\]** | 64 | Enemy Tokens (8×8) | Rel\\\_Pos/8000(3) + HP(1) + Visibility(1) + Class One-hot(3) |
+| **\[143 : 199\]** | 56 | Base Tokens (8×7) | Rel\\\_Pos/15000(2) + Height/1000(1) + Occupancy(1) + Progress(1) + Assigned(1) + Strat\\\_Value(1) |
+| **\[199 : 207\]** | 8 | Ally Mask | 0 = Valid, 1 = Padding |
+| **\[207 : 215\]** | 8 | Enemy Mask | 0 = Valid, 1 = Padding |
+| **\[215 : 223\]** | 8 | Base Mask | 0 = Valid, 1 = Padding |
+| **\[223 : 226\]** | 3 | Class One-hot | \[strike, vanguard, support\] |
+| **TOTAL** | **226** |  |  |
 
 > **Mask Handling:** The `_safe_mask()` function in the Python policy prevents **NaN** errors in MultiheadAttention by forcibly unmasking Slot 0 when all slots are padded. The mask threshold is set to `> 0.5` (float comparison), preserving the `0.0=Valid / 1.0=Padding` semantics.
 
@@ -412,11 +426,13 @@ Further details are covered in the **"Problem 2: Loss of Relationship Informatio
 
 #### 3\. AWS Parallel Training Environment
 
-To overcome the scaling limitations of a single local UE5 instance, I developed an **AWS-based distributed training pipeline**. UE5 is packaged as a Linux binary and uploaded to S3, while training scripts are executed via Docker images on EC2 instances to enable high-throughput parallel learning.
+To overcome the scaling limitations of a single local UE5 instance, I developed an **AWS-based parallel training pipeline**. UE5 is packaged as a Linux binary and uploaded to S3, while training scripts are executed via Docker images on EC2.
+
+**What was actually run:** four UE5 processes in parallel on a single EC2 instance (Fig 12). The diagram and cluster design below are a **multi-node scale-out design** built with Terraform and Ray; multi-node training throughput and cost were not measured.
 
 #### Overall Infrastructure Architecture
 
-<figure class="project-media"><img src="/images/project1/aws_archi.png" alt="Fig 10. AWS Parallel Training Infrastructure Overview" loading="lazy"><figcaption>Fig 10. AWS Parallel Training Infrastructure Overview</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/aws_archi.png" alt="Fig 10. AWS Parallel Training Infrastructure (multi-node scale-out design)" loading="lazy"><figcaption>Fig 10. AWS Parallel Training Infrastructure (multi-node scale-out design)</figcaption></figure>
 
 #### Infrastructure Components
 
@@ -428,19 +444,19 @@ To overcome the scaling limitations of a single local UE5 instance, I developed 
 | **W\\&B** | Real-time monitoring of rewards, win rates, and loss metrics per iteration |
 | **Terraform** | Provisioning of VPC, IAM roles, and Security Groups |
 
-#### Cluster Design Rationale
+#### Cluster Scale-Out Design
 
-The **Head Node (GPU)** manages policy gradient updates, while **Worker Nodes (CPU Spot)** are dedicated to running headless UE5 instances and collecting rollouts. Since rollout collection is a stateless task that supports interruption and resumption, I utilized **Spot Instances** for workers to optimize cost efficiency.
+When scaled to multiple nodes, the **Head Node (GPU)** is designed to manage policy gradient updates, with **Worker Nodes (CPU Spot)** dedicated to running headless UE5 instances and collecting rollouts. Since rollout collection is a stateless task that supports interruption and resumption, the design uses lower-cost **Spot Instances** for workers.
 
 #### Training Cycle Summary
 
 1.  Build Docker image → Push to ECR
 2.  Initialize Ray cluster (`ray up`) → Submit training script
-3.  4 Workers collect UE5 rollouts in parallel → Build batch with `train_batch_size=4096`
-4.  PPO gradient updates on Head GPU → Sync checkpoints to S3 every 10 iterations
+3.  4 env\_runners on one instance collect UE5 rollouts in parallel → Build batch with `train_batch_size=4096`
+4.  PPO gradient updates on GPU → Sync checkpoints to S3 every 10 iterations
 5.  Automatically sync to the `best/` path upon achieving a new record win rate
 
-Executing `ray down` terminates all instances immediately, while S3 checkpoints are preserved to ensure seamless training resumption upon restart.
+Executing `ray down` terminates the instances immediately, while S3 checkpoints are preserved to ensure seamless training resumption upon restart.
 
 <div class="project-media-grid"><figure class="project-media"><img src="/images/project1/aws_ec2.png" alt="Fig 11. AWS EC2 Instances" loading="lazy"><figcaption>Fig 11. AWS EC2 Instances</figcaption></figure><figure class="project-media"><img src="/images/project1/aws_ps.png" alt="Fig 12. 4 PIDs (UE5 Processes) verified via 'ps aux'" loading="lazy"><figcaption>Fig 12. 4 PIDs (UE5 Processes) verified via 'ps aux'</figcaption></figure></div>
 
@@ -510,10 +526,10 @@ Python / RLlib side:
 
 #### Result
 
--   **Upstream PR Merged**: The staggered-agent-death fix was accepted and merged into Schola via [GPUOpen-LibrariesAndSDKs/Schola#2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2), rebased onto current main / Schola v2.1.1.
+-   **Upstream PR Merged**: The staggered-agent-death fix was accepted and merged into Schola via [GPUOpen-LibrariesAndSDKs/Schola#2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2) on 2026-06-01. The PR was rebased onto main / Schola v2.1.1; this project itself uses Schola 2.0.1.
 -   **Training Stability**: Resolved freezes in RLlib `NEXT_STEP` multi-agent environments where agents terminate at different timesteps and RLlib stops sending actions for already-dead agents.
 -   **Data Integrity**: Filtered stale dead-agent data before returning observations and rewards to RLlib, preventing mixed or invalid agent data from contaminating training batches.
--   **Verification**: Added focused staggered-death tests for `RayEnv` and `RayVecEnv` behavior, plus live Unreal/RLlib integration scripts.
+-   **Verification**: Added focused staggered-death tests for `RayEnv` and `RayVecEnv` behavior (10 passed, as recorded in the PR), plus live Unreal/RLlib integration scripts.
 
 <div class="project-media-grid"><figure class="project-media"><img src="/images/project1/pr1.png" alt="Fig 18. Merged Schola Pull Request" loading="lazy"><figcaption>Fig 18. Merged Schola Pull Request</figcaption></figure><figure class="project-media"><img src="/images/project1/pr2.png" alt="Fig 19. Schola PR Changes and Tests" loading="lazy"><figcaption>Fig 19. Schola PR Changes and Tests</figcaption></figure></div>
 
@@ -527,13 +543,13 @@ Initially, I attempted to induce cooperation by designing a MAPPO-based team rew
 
 Problem 2 came from the gap between individual entity selection and team-level spatial context. Cross-Attention helped the Self Token select important allies, enemies, and objectives immediately before producing the 7-dimensional EQS action, but by itself it mainly answered "which entity matters to me?" rather than "what formation are these entities forming together?"
 
-That limitation produced duplicated objective assignments: multiple agents could independently judge the same base as useful because each entity slot was encoded before seeing the other slots. The short Unreal evaluation quantified this failure mode. Across 24 episodes and 15,715 team-steps, realized objective coverage averaged **0.454**, the team covered only **2.27 of 5** objectives on average, and the busiest objective contained **3.36 agents** on average. The binary duplicate rate was almost always true, so coverage, unique-objective distribution, and max-cluster size became the more useful metrics.
+That limitation produced duplicated objective assignments: multiple agents could independently judge the same base as useful because each entity slot was encoded before seeing the other slots. The short Unreal evaluation quantified this failure mode. Across 24 episodes and 15,715 team-steps, nearest-objective spread averaged **0.454**: the five agents had **2.27 of 5** distinct nearest objectives on average, and up to **3.36 agents** on average shared the same nearest objective. The binary duplicate rate was almost always true, so spread, unique-objective distribution, and max-cluster size became the more useful metrics.
 
 * * *
 
 #### Cause
 
-In the 218-dim observation vector, each entity slot is first embedded independently through a linear encoder (`nn.Linear`). When a single Self Token then queries the entity set through Cross-Attention, the attention weights represent "how useful each entity is from the Self perspective."
+In the 226-dim observation vector, each entity slot is first embedded independently through a linear encoder (`nn.Linear`). When a single Self Token then queries the entity set through Cross-Attention, the attention weights represent "how useful each entity is from the Self perspective."
 
 However, because the Key/Value entity tokens have not yet referenced one another, **relative relationships between entities** (density, flanking patterns, overlap around the same point) are difficult to reflect directly in Cross-Attention weights. Cross-Attention can selectively aggregate the entity representations it receives, but it does not create relational representations between those entities by itself.
 
@@ -591,7 +607,7 @@ def _safe_mask(m: torch.Tensor) -> torch.Tensor:
 | ONNX Compatibility | opset 14 — No changes required for UE5 NNE |
 | C++ Modification | None (reused padding mask layout) |
 
-The empirical results are summarized above in **"Empirical Analysis of Attention Patterns"**. A controlled A/B ablation (a second model trained identically for 66 iterations with Self-Attention disabled) confirmed the contribution directly: Self-Attention raised objective coverage **0.318 → 0.454 (+43%)**, reduced the "all five agents on one objective" failure mode from **46.5% → 16%** of steps, and more than **doubled the win rate (0.125 → 0.292)** at near-equal reward—evidence that the encoder change improves team distribution rather than just relationship reading in isolation.
+The method and full results are in **"Empirical Analysis of Attention Patterns"** below. Against a second model trained for the same 66 iterations with Self-Attention disabled, nearest-objective spread was **0.318 → 0.454** and the share of steps with all five agents nearest to the same objective was **46.5% → 16.0%**. Wins (3/24 vs. 7/24) are a secondary metric, and each model was trained and evaluated only once.
 
 * * *
 
@@ -686,7 +702,11 @@ With `StepInterval = 0.3s`, training data quality improved as observations were 
 
 #### Key Finding
 
-Self-Attention did not simply inflate reward. Its main contribution was helping the observation encoder read spatial relationships among allies, enemies, and objectives before the policy produced EQS weights. In the controlled A/B evaluation, adding Self-Attention raised objective coverage from **0.318 to 0.454 (+43%)**, reduced the whole-team-on-one-objective failure mode from **46.5% to 16.0%**, and improved the win rate against scripted AI from **0.125 to 0.292 (2.3x)**. Because the average episode reward stayed nearly equal, the improvement is best understood as a change in **how the team distributes across objectives**, not as a reward-scale artifact.
+This section compares the architecture of two **dynamic** models that both change weights every step (Cross-only vs. Self+Cross, 24 matches each, a single training and evaluation session). It is not evidence that dynamic weights beat fixed weights; that question is covered in **"Fixed vs. Dynamic EQS Weights"** below.
+
+With Self-Attention, nearest-objective spread was higher (**0.318 → 0.454**) and fewer steps had all five agents nearest to the same objective (**46.5% → 16.0%**). Because the average episode reward stayed nearly equal, the difference between the models lies in **how the team spreads around objectives**, not in total reward.
+
+> **Definition of nearest-objective spread:** at each team step, take the objective nearest to each of the five agents and divide the number of distinct objectives by 5. It is not the capture rate, the rate of entering capture zones, or objective hold time. The figures below label it "objective coverage".
 
 #### Validation Design
 
@@ -698,31 +718,33 @@ The analysis used three complementary checks. First, synthetic Python probes tes
 | Formation-change sensitivity | Ally Self-Attention DeltaMax: Vanguard 0.1086, Strike 0.0945, Support 0.0582. Enemy DeltaMax: Strike 0.1165. | Vanguard reacted more strongly to ally formation changes, while Strike reacted more strongly to enemy convergence. |
 | Self-to-Cross propagation | Global Self-Cross consistency = 0.639; Vanguard = 0.917. Strike ally Cross TV shift = 0.1347. | Context changes formed by Self-Attention were carried into the final pre-action Cross-Attention distribution. |
 | Duplicate-avoidance proxy | Strike Self-Attention gain = **+0.0178** on the crowded-objective avoidance proxy. | The duplicate-avoidance signal was clearest in Strike and was not a universal effect shared equally by every role. |
-| Unreal behavior evaluation | Objective coverage = 0.454, mean unique objectives = 2.27/5, mean max-cluster size = 3.36 agents. | Some clustering remained in deployed play, but the A/B ablation showed that Self-Attention meaningfully reduced it. |
+| Unreal behavior evaluation | Nearest-objective spread = 0.454, mean unique nearest objectives = 2.27/5, mean max-cluster size = 3.36 agents. | Some clustering remained in deployed play; in the A/B comparison, clusters were smaller in the model with Self-Attention. |
 
 <figure class="project-media"><img src="/images/project1/attn_probe_metric_summary.png" alt="Attention probe metric summary" loading="lazy"><figcaption>Fig 25. Attention probe metric summary</figcaption></figure>
 
 <figure class="project-media"><img src="/images/project1/unreal_eval_behavior_metrics.png" alt="Unreal evaluation behaviour metrics" loading="lazy"><figcaption>Fig 26. Unreal behavior evaluation metrics</figcaption></figure>
 
-<figure class="project-media"><img src="/images/project1/unreal_eval_clustering_profile.png" alt="Unreal objective clustering profile" loading="lazy"><figcaption>Fig 27. Objective coverage and clustering profile</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/unreal_eval_clustering_profile.png" alt="Unreal objective clustering profile" loading="lazy"><figcaption>Fig 27. Nearest-objective spread and clustering profile</figcaption></figure>
 
 #### A/B Ablation: Self-Attention On vs Off
 
-I trained a Cross-only model with Self-Attention disabled (`USE_SELF_ATTN=0`) under the same map, scripted-AI tier, MAPPO configuration, and **66 training iterations / approximately 1.36M agent-steps** as the final Self+Cross model. Both checkpoints were evaluated with the same 24-episode, 8-environment protocol. Because the only architectural difference was the Self-Attention block, the gap below can be interpreted as the relational-encoding effect of the observation encoder.
+I trained a Cross-only model with Self-Attention disabled (`USE_SELF_ATTN=0`) under the same map, scripted-AI tier, MAPPO configuration, and **66 training iterations / approximately 1.36M agent-steps** as the final Self+Cross model. Both checkpoints were evaluated with the same 24-episode, 8-environment protocol. Because the only architectural difference was the Self-Attention block, the gap below can be read as the influence of the observation encoder. Each model was trained and evaluated only once, however, so seed-to-seed variation is not separated out.
 
 | Metric (nearest-objective basis) | Cross-only | Self + Cross | Change |
 | --- | --- | --- | --- |
-| Objective coverage | 0.318 | **0.454** | **+0.136 (+43%)** |
-| Mean unique objectives (of 5) | 1.59 | **2.27** | **+0.68** |
+| Nearest-objective spread (unique ÷ 5) | 0.318 | **0.454** | **+0.136** |
+| Mean unique nearest objectives (of 5) | 1.59 | **2.27** | **+0.68** |
 | Max-cluster size (lower is better) | 4.10 | **3.36** | **\-0.74 agents** |
-| Steps with all 5 agents on one objective | 46.5% | **16.0%** | **\-30.5 pp** |
-| Coverage trend (early to late episode) | 0.28 to 0.32 (flat) | 0.36 to 0.52 (rising) | Improved spreading over the episode |
-| Win rate vs scripted AI | 0.125 (3/24) | **0.292 (7/24)** | **+0.167 (2.3x)** |
+| Steps with all 5 agents nearest to one objective | 46.5% | **16.0%** | **\-30.5 pp** |
+| Spread trend (early to late episode) | 0.28 to 0.32 (flat) | 0.36 to 0.52 (rising) | Improved spreading over the episode |
+| Wins vs scripted AI (secondary metric) | 3/24 | 7/24 | +4 matches |
 | Mean episode reward | 152.7 | 148.9 | \-3.8 (nearly equal) |
 
-<figure class="project-media"><img src="/images/project1/attn_ab_self_attn_effect.png" alt="Trained A/B ablation: Cross-only vs Self+Cross — Self-Attention effect" loading="lazy"><figcaption>Fig 28. Trained A/B ablation: adding Self-Attention raises objective coverage, reduces pile-up, and more than doubles win rate.</figcaption></figure>
+The win counts differ by 4 matches, with a two-sided Fisher exact test p-value of about 0.286. This sample cannot establish an effect on win rate.
 
-<figure class="project-media"><img src="/images/project1/attn_ab_clustering_comparison.png" alt="A/B clustering comparison: unique-objective distribution and coverage over episode progress" loading="lazy"><figcaption>Fig 29. Unique-objective distribution and coverage progression before and after Self-Attention.</figcaption></figure>
+<figure class="project-media"><img src="/images/project1/attn_ab_self_attn_effect.png" alt="Trained A/B ablation: Cross-only vs Self+Cross — Self-Attention effect" loading="lazy"><figcaption>Fig 28. A/B comparison of two dynamic models: nearest-objective spread, cluster size, and win rate (3/24 vs. 7/24, secondary metric).</figcaption></figure>
+
+<figure class="project-media"><img src="/images/project1/attn_ab_clustering_comparison.png" alt="A/B clustering comparison: unique-objective distribution and coverage over episode progress" loading="lazy"><figcaption>Fig 29. Distribution of unique nearest objectives and spread over the episode, without and with Self-Attention.</figcaption></figure>
 
 #### Attention Weight Visual Analysis
 
@@ -762,6 +784,65 @@ This is encoder-level evidence that Self-Attention gives the policy measurable a
 
 * * *
 
+### Fixed vs. Dynamic EQS Weights
+
+Does changing the EQS weights per state beat sending the same policy's mean vector? The answer is that **the dynamic arm was ahead in the first experiment, and the repeat could not separate the two**. The analysis rules of both experiments were fixed before their test matches.
+
+#### First Experiment (r1)
+
+Three arms each played the same 144 seeded starts (432 matches, all valid) on Crosscourt\_5v5 against the Scripted AI (Tier 3), first to 600 points or 300 seconds.
+
+| Arm | Vector sent every step | Blue score margin (mean ± sd) | W / L |
+| --- | --- | --- | --- |
+| H · manual | Per-role constants of the Scripted AI | −292.7 ± 182.4 | 9 / 135 |
+| M · mean | Per-role mean of the policy's own outputs | +80.2 ± 248.2 | 96 / 48 |
+| D · dynamic | Policy output for the current state | +146.2 ± 243.6 | 101 / 43 |
+
+| Contrast (paired by start) | Estimate | 95% interval |
+| --- | --- | --- |
+| D − M (primary) | +65.9 | \[+19.5, +115.0\] |
+| D − H (secondary) | +438.9 | \[+399.2, +481.2\] |
+
+-   The dynamic arm beat the policy's own mean vector by about 66 points of a 600-point match. The interval excludes zero, but the win counts are close (101 vs. 96) and M was ahead in 5 of the 18 blocks. **The repeat below did not confirm this difference.**
+-   Most of the gap to the hand-set constants comes from the vector itself: the fixed mean vector M is already about 373 points above H.
+
+<figure class="project-media"><img src="/images/project1/fixed_dynamic_r1_blocks.svg" alt="r1 score margin differences by block, D − M and D − H" loading="lazy"><figcaption>Fig 39. r1 score margin differences by block (D − M, D − H). Positive values are blocks where the dynamic arm was ahead.</figcaption></figure>
+
+#### Repeat Experiment (r2)
+
+Five fixed candidates on the line from H to M were compared on 240 development matches. The best one was then played against the dynamic arm on 144 new seeded starts (288 test matches; all 528 matches valid).
+
+| Fixed candidate (weight on M) | 0 (= H) | 0.25 | 0.5 | 0.75 | 1 (= M) |
+| --- | --- | --- | --- | --- | --- |
+| Blue score margin, mean of 48 matches | −303.6 | −278.0 | −170.1 | −53.5 | **+136.8** |
+
+| Arm (144 matches each) | Blue score margin (mean ± sd) | W / L |
+| --- | --- | --- |
+| Selected fixed vector (= M) | +86.9 ± 244.9 | 90 / 54 |
+| D · dynamic | +110.1 ± 230.2 | 98 / 46 |
+
+| Contrast (paired by start) | Estimate | 95% interval |
+| --- | --- | --- |
+| D − selected fixed (primary) | +23.3 | \[−11.3, +55.7\] |
+
+-   The selected candidate was M itself, so this repeats the D − M contrast of the first experiment on new seeds. The direction is the same, but the interval contains zero. Taken together, the experiments do not establish that dynamic weights beat the mean fixed vector. Nor do they prove that the two are equal.
+-   The fixed vectors differ clearly from one another: the margin rose monotonically from the hand-set constants H to the policy mean M.
+-   Cost differs too. The dynamic arm needs one inference per agent per step (1.5–1.8 ms on one CPU thread, measured offline); a fixed vector needs none.
+
+<figure class="project-media"><img src="/images/project1/fixed_dynamic_r2_blocks.svg" alt="r2 score margin differences by block, D − selected fixed" loading="lazy"><figcaption>Fig 40. r2 score margin differences by block (D − selected fixed)</figcaption></figure>
+
+#### Scope and Limitations
+
+-   These results cover one checkpoint, a map it was not trained on, and a scripted opponent. M comes from the same policy, so this does not show that dynamic weights beat a well-tuned fixed vector.
+-   The fixed candidates are only five points on the line between H and M. Whether a better fixed vector than M exists was not tested.
+-   The same seed fixes only the start. Repeating H on identical starts moved the margin by 183.6 points on average (24 pilot pairs), so the unit of analysis is the block, not the match. Each experiment has 18 blocks run back to back, so some correlation between blocks may remain.
+-   The r1 D − M means by role composition are +18.0, +84.5, and +95.3. This is a post-hoc analysis that was not pre-specified.
+-   The `EnemyVisibility` weight barely changes EQS scores in this build. All arms use the same query, so the comparison still holds.
+
+Source data: [r1 results](https://github.com/yoosunghong/Dynamic-EQS/blob/main/experiments/project1_fixed_vs_dynamic/runs/r1/analysis.md) · [r2 results](https://github.com/yoosunghong/Dynamic-EQS/blob/main/experiments/project1_fixed_vs_dynamic/runs/r2/analysis.md)
+
+* * *
+
 ### Results
 
 #### Training Results
@@ -788,7 +869,7 @@ Performed MAPPO-based training against Scripted AI over 2.5 million timesteps.
 
 #### Win Rate
 
-The win rate against Scripted AI increased from an initial 0% to around 70%. The intermediate drop in win rate was a temporary phenomenon caused by the increase in the Scripted AI's tier; as the win rate subsequently recovered, it was confirmed that the RL agent had successfully learned the game rules.
+This is the win rate measured during training. Against the Scripted AI it rose from 0% to around 70%, with the intermediate drop appearing when the opponent tier increased. It was measured under different conditions from the separate checkpoint evaluation (Self+Cross 7/24, Cross-only 3/24), so the two cannot be compared directly.
 
 <figure class="project-media"><img src="/images/project1/win_rate.png" alt="Fig 24. win rate" loading="lazy"><figcaption>Fig 24. win rate</figcaption></figure>
 

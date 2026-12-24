@@ -5,12 +5,12 @@ const project1 = {
     "id": 1,
     "slug": "dynamic-eqs",
     "title": {
-        "ko": "Dynamic EQS: RL 모델을 통한 EQS 가중치 동적 최적화 시스템",
-        "en": "Dynamic EQS: Dynamic Optimization System for EQS Weights via RL Models"
+        "ko": "Dynamic EQS: 강화학습으로 UE5 EQS 위치 평가 가중치 제어",
+        "en": "Dynamic EQS: Controlling UE5 EQS Scoring Weights with Reinforcement Learning"
     },
     "description": {
-        "ko": "Schola와 Ray RLlib을 활용한 AWS 클라우드 기반 멀티 에이전트 병렬 강화학습 파이프라인 구축",
-        "en": "Building an AWS Cloud-based Multi-Agent Parallel Reinforcement Learning Pipeline using Schola and Ray RLlib"
+        "ko": "UE5 5대5 거점전에서 MAPPO 정책으로 EQS 가중치를 제어하고, 고정 가중치와 960경기로 비교",
+        "en": "Controlling EQS weights with a MAPPO policy in 5v5 UE5 matches, compared with fixed weights over 960 matches"
     },
     "image": "/images/project1/archi.png",
     "gif": "/gifs/project1/project1_battle.gif",
@@ -35,15 +35,15 @@ const project1 = {
     "highlights": {
         "ko": [
             "UE5 EQS 후보 위치 평가를 강화학습 정책의 7차원 연속 액션으로 제어",
-            "MAPPO, centralized critic, self/cross attention을 사용한 팀 기반 협동 전략 학습",
-            "Schola gRPC와 RLlib 사이에 재사용 가능한 RL-EQS 미들 레이어 구현",
-            "AWS EC2 기반 병렬 학습 환경과 live evaluation 파이프라인 구축"
+            "동적·고정 가중치 짝 비교: 평균 고정값 대비 첫 실험 +65.9점 [+19.5, +115.0], 재실험 +23.3점 [−11.3, +55.7]으로 우열을 단정할 수 없음",
+            "RL-EQS 미들 레이어 구현, 에이전트 사망 시점 차이로 생기는 에피소드 정지를 고친 Schola PR #2 머지",
+            "EC2 한 대에서 UE 4개를 실행하는 병렬 학습 환경과 live evaluation 파이프라인 구축"
         ],
         "en": [
             "Controlled UE5 EQS candidate scoring with a 7-dimensional continuous RL action space",
-            "Trained team cooperation with MAPPO, centralized critics, and self/cross attention",
-            "Built a reusable RL-EQS middleware layer between Schola gRPC and RLlib",
-            "Set up AWS EC2 parallel training and live evaluation pipelines"
+            "Paired dynamic vs. mean fixed weights: +65.9 points [+19.5, +115.0] at first, +23.3 [−11.3, +55.7] in the repeat, so neither is established as better",
+            "Built an RL-EQS middleware layer and merged Schola PR #2, fixing episode freezes when agents die at different times",
+            "Set up parallel training with four UE5 processes on one EC2 instance, plus a live evaluation pipeline"
         ]
     },
     "content": {
