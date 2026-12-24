@@ -1740,6 +1740,21 @@ button, input, textarea, select {
         background: transparent;
     }
 
+    .project-fold {
+        margin: 18px 0 24px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        padding: 0 16px;
+    }
+
+    .project-fold > summary {
+        padding: 12px 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-fg);
+        cursor: pointer;
+    }
+
     .project-math {
         margin: 22px 0;
         overflow-x: auto;

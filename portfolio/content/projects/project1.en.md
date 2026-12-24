@@ -2,11 +2,13 @@
 
 ### Overview
 
-This project designs and implements Dynamic EQS, a plugin that uses reinforcement learning to control the scoring weights of the UE5 EQS (Environment Query System) in a 5v5 capture-point match. A MAPPO-trained policy outputs 7 weights; the EQS then scores 48 candidate positions and executes the movement. A paired experiment of 960 matches asked whether changing the weights per state beats sending the same policy's mean vector. The dynamic arm was ahead in the first experiment, and the follow-up could not separate the two.
+-   **Problem:** UE5's EQS scores candidate positions to decide where an agent moves. The scoring weights are hand-set constants, so good values for each role have to be found by hand.
+-   **Approach:** In a 5v5 capture-point match, a MAPPO-trained policy outputs 7 weights; the EQS then scores 48 candidate positions and executes the movement. This is packaged as the Dynamic EQS plugin.
+-   **Result:** The final score margin was **438.9 points** higher on average than with hand-set fixed weights (95% interval +399.2 to +481.2, matches played to 600 points). Over the same 144 starting conditions, the learned policy went **101–43** and the hand-set weights went **9–135**.
+-   **Where the gain comes from:** Most of the gain remains when the policy's mean weights are held fixed. The extra gain from changing them per state was +65.9 points (+19.5 to +115.0) in the first experiment and +23.3 (−11.3 to +55.7) in the repeat, so it is not established.
+-   **Scope of work:** Built solo: the UE5 C++ plugin, GAS combat, the Schola (gRPC) and RLlib integration, the attention policy, and a training pipeline running four UE5 processes on one EC2 instance. A Schola bug fixed along the way was merged as [PR #2](https://github.com/GPUOpen-LibrariesAndSDKs/Schola/pull/2).
 
-The policy's observation encoder uses Self-Attention and Cross-Attention so that each agent reads the relationships among allies, enemies, and objectives before producing EQS weights. Role-specific policies and rewards shaped the roles themselves.
-
-The entire system was built around a RL-EQS integration middleware layer on top of Schola (gRPC), abstracted as a plugin for reusability across other UE5 projects. The full pipeline — from system design through to a training pipeline running four UE5 processes in parallel on one AWS EC2 instance — was implemented end-to-end by a single developer.
+These results come from one checkpoint on one map it was not trained on, against a Scripted AI. The hand-set weights are the Scripted AI's per-role constants, not an optimized baseline.
 
 * * *
 
@@ -18,7 +20,9 @@ Paired Experiment
 
 Measured Result
 
-Compared dynamic weights (D) with the per-role mean of the same policy's outputs held fixed (M), paired by starting condition. The final score margin D − M was **+65.9 points (95% interval +19.5 to +115.0)** in the first experiment (r1) and **+23.3 points (−11.3 to +55.7)** in a repeat on new seeds (r2). The r2 interval contains zero, so the two experiments do not establish that dynamic weights beat the mean fixed vector. The fixed mean M was already about 373 points above the hand-set constants, so most of the performance came from which vector is sent.
+Compared three arms paired by starting condition. The learned policy's dynamic weights (D) finished **+438.9 points (95% interval +399.2 to +481.2)** ahead of the hand-set fixed weights (H) in score margin. Holding the per-role mean of the policy's outputs fixed (M) was already about 373 points above H, so most of the gain came from the weights that training found.
+
+The extra gain from changing weights per state (D − M) was **+65.9 points (+19.5 to +115.0)** in the first experiment (r1) and **+23.3 points (−11.3 to +55.7)** in a repeat on new seeds (r2). The r2 interval contains zero, so this extra gain is not established.
 
 What I Learned
 
@@ -197,7 +201,12 @@ The output layer of the policy network utilizes a `tanh` activation function to 
 
 #### Reward Structure
 
-#### S T R I K E
+Each role trains on its own reward. Strike is rewarded for approaching and capturing bases while keeping its range, Vanguard for approaching and capturing bases while fighting up close, and Support for tracking and healing wounded allies from a rear position.
+
+<details class="project-fold">
+<summary>Per-role reward details and pseudocode (Strike / Vanguard / Support)</summary>
+
+##### S T R I K E
 
 The objective is to capture bases while maintaining high damage output from a distance. An **approach reward** is granted per step proportional to the distance closed toward the target base, with an additional **presence bonus** upon entering the capture radius. To ensure role adherence, a penalty is applied if the agent gets too close to enemies.
 
@@ -220,7 +229,7 @@ if distance_to_enemy < MinCombatRange:
 
 * * *
 
-#### V A N G U A R D
+##### V A N G U A R D
 
 The objective is to capture bases while engaging in frontline melee combat. The base approach and capture logic follow the same principles as the Strike class. A **melee engagement bonus** is awarded when enemies are within close range inside a base, reinforcing frontline tanking behavior.
 
@@ -243,7 +252,7 @@ if momentum active:
 
 * * *
 
-#### S U P P O R T
+##### S U P P O R T
 
 The objective is to track, heal, and maintain rear-guard positioning for wounded allies. To prevent "jittery" behavior (oscillating between targets), a **5-step target cache** is implemented. Agents receive a **rear-positioning bonus** for staying behind non-support allies.
 
@@ -266,6 +275,8 @@ if agent positioned behind cached_target (rear arc):
 if cached_target.health < threshold and agent attempted kill:
     reward -= role_deviation_penalty
 ```
+
+</details>
 
 * * *
 
@@ -750,7 +761,12 @@ The win counts differ by 4 matches, with a two-sided Fisher exact test p-value o
 
 I directly extracted attention weights from the trained checkpoint to verify whether the Self-Attention to Cross-Attention pipeline was connected as intended. Two scenarios were fed into the same policy: **Clustered**, where four allies are concentrated within one objective radius, and **Spread**, where four allies are distributed across different corners of the map. Across all roles and scenarios, padded slots 4-7 were suppressed to 0.00.
 
-#### Self-Attention: Capturing Spatial Relationships Between Entities
+The link was clearest for Vanguard: both stages strongly referenced slot 3 when allies were clustered, and both shifted to slot 1 when they were spread out.
+
+<details class="project-fold">
+<summary>Self-Attention and Cross-Attention details by role (1 table, 9 figures)</summary>
+
+##### Self-Attention: Capturing Spatial Relationships Between Entities
 
 Self-Attention allows entity tokens to reference one another before Cross-Attention. The important point is that the encoder does not only read each ally, enemy, or objective independently; it also reflects **relationships between entities**, such as density and formation changes, in the token representations.
 
@@ -766,7 +782,7 @@ Self-Attention allows entity tokens to reference one another before Cross-Attent
 
 <figure class="project-media"><img src="/images/project1/attn_comparison_vanguard.png" alt="Fig 32. VANGUARD Self-Attention, Clustered vs Spread vs Difference" loading="lazy"><figcaption>Fig 32. VANGUARD Self-Attention, Clustered vs Spread vs Difference</figcaption></figure>
 
-#### Cross-Attention: Final Information Aggregation Before Action
+##### Cross-Attention: Final Information Aggregation Before Action
 
 Cross-Attention uses the Self Token as the Query and looks up ally, enemy, and objective tokens. Because its output flows into the EQS weight action, it reveals which information the agent used immediately before acting. Enemy slots were treated as nearly equal threats across roles, objective slots showed role-specific priorities, and ally slots were used to test whether the Self-Attention focus remained consistent in the final aggregation stage.
 
@@ -778,6 +794,8 @@ Cross-Attention uses the Self Token as the Query and looks up ally, enemy, and o
 
 The clearest case is Vanguard. In Clustered, both Self-Attention and Cross-Attention strongly referenced slot 3. In Spread, both stages shifted focus to slot 1. This shows that Cross-Attention consistently used the contextualized representations produced by Self-Attention immediately before action selection.
 
+</details>
+
 #### Interpretation Scope
 
 This is encoder-level evidence that Self-Attention gives the policy measurable access to spatial relationships. The roles themselves were still shaped by role-specific policies and reward functions, so this should not be read as attention alone creating perfect cooperation or spontaneous role emergence. The current evidence is also based on one evaluation session per model, so multi-seed validation remains future work.
@@ -786,7 +804,10 @@ This is encoder-level evidence that Self-Attention gives the policy measurable a
 
 ### Fixed vs. Dynamic EQS Weights
 
-Does changing the EQS weights per state beat sending the same policy's mean vector? The answer is that **the dynamic arm was ahead in the first experiment, and the repeat could not separate the two**. The analysis rules of both experiments were fixed before their test matches.
+Two questions were tested. The analysis rules of both experiments were fixed before their test matches.
+
+-   **Do the learned weights beat the hand-set fixed weights?** Yes, by 438.9 points in the first experiment.
+-   **Does changing them per state also beat the same policy's mean vector?** Not established. The dynamic arm was ahead in the first experiment, and the repeat could not separate the two.
 
 #### First Experiment (r1)
 
@@ -877,6 +898,11 @@ This is the win rate measured during training. Against the Scripted AI it rose f
 
 #### Miscellaneous Trials & Errors
 
+The initial design controlled movement and aiming directly, but it needed too many samples, so the policy now only sets EQS weights. Training with self-play from the start led to repeated policy collapse, so training moved to a Scripted AI opponent.
+
+<details class="project-fold">
+<summary>Read more about the two trials</summary>
+
 **1\. Redefining RL Action Space: From Low-level Control to Strategic Positioning**
 
 Initially, I attempted to directly control **low-level actions** such as movement direction, speed, and aiming via Reinforcement Learning. However, local experiments revealed that the number of samples required for convergence was unattainable within a realistic training timeframe.
@@ -888,6 +914,8 @@ To resolve this, I delegated low-level behaviors to Unreal Engine's existing **N
 Inspired by MuZero, I initially attempted training via **Self-Play**. However, given the high environmental complexity—characterized by heterogeneous roles (**Strike, Support, Vanguard**), fluctuating agent counts, and dynamic objective states—the rewards failed to converge. Instead, the agents suffered from repeated **policy collapse** as both sides attempted to evolve simultaneously.
 
 I concluded that while Self-Play excels in environments with lower complexity and well-defined action spaces (e.g., Go or Chess), applying it to environments with heterogeneous agents and dynamic goals requires additional stabilization techniques, such as **Curriculum Self-Play** or **League Training**.
+
+</details>
 
 * * *
 

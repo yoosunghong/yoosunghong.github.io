@@ -9,8 +9,8 @@ const project1 = {
         "en": "Dynamic EQS: Controlling UE5 EQS Scoring Weights with Reinforcement Learning"
     },
     "description": {
-        "ko": "UE5 5대5 거점전에서 MAPPO 정책으로 EQS 가중치를 제어하고, 고정 가중치와 960경기로 비교",
-        "en": "Controlling EQS weights with a MAPPO policy in 5v5 UE5 matches, compared with fixed weights over 960 matches"
+        "ko": "MAPPO 정책으로 UE5 EQS 가중치를 제어해, 수작업 고정 가중치보다 경기 종료 점수 차를 평균 439점 높인 5대5 거점전 AI",
+        "en": "A 5v5 capture-point AI whose MAPPO policy controls UE5 EQS weights, finishing 439 points higher in average score margin than hand-set weights"
     },
     "image": "/images/project1/archi.png",
     "gif": "/gifs/project1/project1_battle.gif",
@@ -34,14 +34,16 @@ const project1 = {
     "github": "https://github.com/yoosunghong/Dynamic-EQS",
     "highlights": {
         "ko": [
-            "UE5 EQS 후보 위치 평가를 강화학습 정책의 7차원 연속 액션으로 제어",
-            "동적·고정 가중치 짝 비교: 평균 고정값 대비 첫 실험 +65.9점 [+19.5, +115.0], 재실험 +23.3점 [−11.3, +55.7]으로 우열을 단정할 수 없음",
+            "수작업 고정 가중치 대비 경기 종료 점수 차 평균 +438.9점(95% 구간 +399.2 ~ +481.2), 같은 시작 조건 144개에서 101승 대 9승",
+            "UE5 EQS 후보 위치 평가를 강화학습 정책의 7차원 연속 액션으로 제어하는 플러그인 구현",
+            "이득의 출처를 960경기로 분리 검증: 대부분은 학습된 평균 가중치에서 나왔고, 실시간 조절의 추가 이득은 +65.9점 [+19.5, +115.0], 재실험 +23.3점 [−11.3, +55.7]으로 미확정",
             "RL-EQS 미들 레이어 구현, 에이전트 사망 시점 차이로 생기는 에피소드 정지를 고친 Schola PR #2 머지",
             "EC2 한 대에서 UE 4개를 실행하는 병렬 학습 환경과 live evaluation 파이프라인 구축"
         ],
         "en": [
-            "Controlled UE5 EQS candidate scoring with a 7-dimensional continuous RL action space",
-            "Paired dynamic vs. mean fixed weights: +65.9 points [+19.5, +115.0] at first, +23.3 [−11.3, +55.7] in the repeat, so neither is established as better",
+            "Average final score margin +438.9 points over hand-set fixed weights (95% interval +399.2 to +481.2), with 101 wins vs. 9 over the same 144 starting conditions",
+            "Built a plugin that controls UE5 EQS candidate scoring with a 7-dimensional continuous RL action space",
+            "Traced the gain over 960 matches: most came from the learned mean weights, while the extra gain from per-state control is not established (+65.9 [+19.5, +115.0], repeat +23.3 [−11.3, +55.7])",
             "Built an RL-EQS middleware layer and merged Schola PR #2, fixing episode freezes when agents die at different times",
             "Set up parallel training with four UE5 processes on one EC2 instance, plus a live evaluation pipeline"
         ]
