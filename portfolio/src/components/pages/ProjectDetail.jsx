@@ -381,10 +381,11 @@ function ProjectDetail({ project, lang, navigate }) {
     const [tocItems, setTocItems] = useState([])
     const [activeId, setActiveId] = useState('')
     const [lightboxImage, setLightboxImage] = useState(null)
-    const highlightedProjectContent = useMemo(
-        () => highlightProjectContent(project?.content?.[lang]),
-        [project, lang],
-    )
+    // Keep media elements and their playback position when the active heading changes.
+    const projectArticle = useMemo(() => {
+        const html = highlightProjectContent(project?.content?.[lang])
+        return html ? <article className="project-content" dangerouslySetInnerHTML={{ __html: html }} /> : null
+    }, [project, lang])
 
     useEffect(() => {
         const root = contentRef.current
@@ -545,7 +546,20 @@ function ProjectDetail({ project, lang, navigate }) {
         setActiveId(id)
     }
 
-    const openProjectImage = (event) => {
+    const handleMediaClick = (event) => {
+        const cue = event.target.closest?.('button[data-video-time]')
+        const video = cue?.closest('figure')?.querySelector('video')
+        if (video) {
+            video.pause()
+            if (!video.readyState) {
+                video.preload = 'auto'
+                video.load()
+            }
+            video.currentTime = Number(cue.dataset.videoTime)
+            video.scrollIntoView({ block: 'center' })
+            return
+        }
+
         const image = event.target.closest?.('img')
         if (!image || !event.currentTarget.contains(image)) return
 
@@ -574,7 +588,7 @@ function ProjectDetail({ project, lang, navigate }) {
         <main className="project-detail-page page-offset">
             <section
                 className="project-detail-hero"
-                style={{ backgroundImage: `linear-gradient(rgba(8,10,14,0.62), rgba(8,10,14,0.82)), url(${project.gif || project.image})` }}
+                style={{ backgroundImage: `linear-gradient(rgba(8,10,14,0.62), rgba(8,10,14,0.82)), url(${project.heroImage || project.gif || project.image})` }}
             >
                 <div className="container-max">
                     <button className="back-button light" onClick={() => navigate(lang === 'ko' ? '/ko#projects' : '/#projects')}>
@@ -644,9 +658,9 @@ function ProjectDetail({ project, lang, navigate }) {
 
             <section className="section-padding" ref={detailSectionRef}>
                 <div className="container-max project-detail-layout" ref={contentRef}>
-                    <div className="project-detail-main" onClick={openProjectImage}>
+                    <div className="project-detail-main" onClick={handleMediaClick}>
                         <div className="detail-media">
-                            <img src={project.detailImage || project.gif || project.image} alt={project.title[lang]} />
+                            <img src={project.detailImage || project.gif || project.image} alt={project.detailAlt?.[lang] || project.title[lang]} />
                         </div>
 
                         <h2 className="section-title small">{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
@@ -656,12 +670,7 @@ function ProjectDetail({ project, lang, navigate }) {
                             ))}
                         </ul>
 
-                        {highlightedProjectContent && (
-                            <article
-                                className="project-content"
-                                dangerouslySetInnerHTML={{ __html: highlightedProjectContent }}
-                            />
-                        )}
+                        {projectArticle}
                     </div>
                 </div>
             </section>

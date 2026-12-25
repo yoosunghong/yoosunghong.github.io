@@ -12,9 +12,13 @@ const project1 = {
         "ko": "MAPPO 정책으로 UE5 EQS 가중치를 제어해, 수작업 고정 가중치보다 경기 종료 점수 차를 평균 439점 높인 5대5 거점전 AI",
         "en": "A 5v5 capture-point AI whose MAPPO policy controls UE5 EQS weights, finishing 439 points higher in average score margin than hand-set weights"
     },
-    "image": "/images/project1/archi.png",
-    "gif": "/gifs/project1/project1_battle.gif",
-    "detailImage": "/gifs/project1/project1_title.gif",
+    "image": "/images/project1/skyreach.webp",
+    "heroImage": "/images/project1/plaza.webp",
+    "detailImage": "/images/project1/squad.webp",
+    "detailAlt": {
+        "ko": "Skyreach 중앙 광장에 선 블루팀의 Strike, Vanguard, Support",
+        "en": "Blue team’s Strike, Vanguard and Support in the Skyreach plaza"
+    },
     "period": "2025.08 - 2026.03",
     "team": {
         "ko": "1명",

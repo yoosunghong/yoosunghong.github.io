@@ -1,5 +1,17 @@
 * * *
 
+### Where do hand-set and dynamic weights send the team?
+
+**Follow the white diamond at 0:18.** On the left, all five Blue agents target positions near C. On the right, two target B, two target D and one targets E. The diamond marks the target of the same Strike slot in each match. The bars show its seven received weights on the same scale.
+
+<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="Where do hand-set and dynamic weights send the team?" poster="/images/project1/decisions-en.webp" src="/videos/project1/decisions-en.mp4"><a href="/videos/project1/decisions-en.mp4">Where do hand-set and dynamic weights send the team?</a></video><figcaption><button type="button" data-video-time="18">Compare move targets at 0:18</button>Crosscourt · r1 B08E6 · The first 48 seconds at 2× speed. Decisions are spaced evenly between recorded one-second ticks.</figcaption></figure>
+
+This replay uses two match logs with the same starting layout. Blue uses hand-set weights per role (H) on the left and policy outputs at each decision (D) on the right. Markers show the destinations selected by EQS. The decision logs do not track player movement. Of 144 pairs in the r1 test, this pair is closest to the median difference in final score margins (D−H).
+
+The cover and role clips show Skyreach after a fix to attacks and healing. The reported results come from earlier Crosscourt matches. Every match in both experiments recorded zero kill points, so combat may have been absent.
+
+* * *
+
 ### Overview
 
 -   **Problem:** UE5's EQS scores candidate positions to decide where an agent moves. The scoring weights are hand-set constants, so good values for each role have to be found by hand.
@@ -129,7 +141,13 @@ The environment is a **5v5 team-based Capture the Point** mode featuring 5 captu
 
 Each agent is assigned a specific class—**Strike, Vanguard, or Support**—at the start of every episode. Since each class requires a fundamentally different positioning strategy, I assigned **independent policy networks** to each class and applied role-specific reward functions.
 
-<div class="project-media-grid"><figure class="project-media"><img src="/gifs/project1/project1_strike.gif" alt="" loading="lazy"></figure><figure class="project-media"><img src="/gifs/project1/project1_vanguard.gif" alt="" loading="lazy"></figure><figure class="project-media"><img src="/gifs/project1/project1_support.gif" alt="" loading="lazy"></figure></div>
+These clips show the three idle animations on the new Skyreach map.
+
+<div class="project-media-grid role-clips">
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Strike idle animation" poster="/images/project1/strike.webp" src="/videos/project1/strike.mp4"><a href="/videos/project1/strike.mp4">Strike idle animation</a></video><figcaption>Strike · Ranged attack</figcaption></figure>
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Vanguard idle animation" poster="/images/project1/vanguard.webp" src="/videos/project1/vanguard.mp4"><a href="/videos/project1/vanguard.mp4">Vanguard idle animation</a></video><figcaption>Vanguard · Front line</figcaption></figure>
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Support idle animation" poster="/images/project1/support.webp" src="/videos/project1/support.mp4"><a href="/videos/project1/support.mp4">Support idle animation</a></video><figcaption>Support · Healing</figcaption></figure>
+</div>
 
 | Class | Role | Core Positioning Objective |
 | --- | --- | --- |

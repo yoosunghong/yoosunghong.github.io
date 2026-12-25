@@ -1,5 +1,17 @@
 * * *
 
+### 수동 고정값과 동적 가중치는 어디를 고를까?
+
+**영상 18초에서 흰 마름모를 따라가 보세요.** 왼쪽에서는 다섯 명이 모두 중앙 C 근처를 목표로 삼습니다. 오른쪽에서는 두 명이 B, 두 명이 D, 한 명이 E 근처를 선택합니다. 흰 마름모는 두 경기에서 같은 슬롯을 맡은 Strike의 목표이며, 아래 막대는 이 캐릭터가 받은 가중치 7개입니다.
+
+<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="수동 고정값과 동적 가중치는 어디를 고를까?" poster="/images/project1/decisions-ko.webp" src="/videos/project1/decisions-ko.mp4"><a href="/videos/project1/decisions-ko.mp4">수동 고정값과 동적 가중치는 어디를 고를까?</a></video><figcaption><button type="button" data-video-time="18">00:18 이동 목표 비교하기</button>Crosscourt · r1 B08E6 · 첫 48초를 2배속으로 재구성했습니다. 초 단위 기록 사이의 결정은 같은 시간 간격으로 배치했습니다.</figcaption></figure>
+
+같은 초기 배치에서 블루팀에 왼쪽은 역할별 수동 고정값(H)을, 오른쪽은 매 결정마다 정책이 출력한 값(D)을 적용했습니다. 화면의 점은 EQS가 고른 이동 목표를 나타냅니다. r1 본실험 144쌍 중 두 경기의 종료 시점 득점 차를 비교해 D−H가 중앙값에 가장 가까운 한 쌍을 골랐습니다.
+
+표지와 역할별 영상은 공격·회복 버그를 수정한 뒤 Skyreach에서 촬영했습니다. 아래 수치는 이전 Crosscourt 실험 결과입니다. 두 실험의 모든 경기에서 처치 점수가 0이어서 교전이 없었을 가능성이 큽니다.
+
+* * *
+
 ### 개요 (Overview)
 
 -   **문제:** UE5의 EQS는 후보 위치에 점수를 매겨 이동할 곳을 고릅니다. 점수 가중치는 사람이 정한 상수라서, 역할마다 좋은 값을 손으로 찾아야 합니다.
@@ -109,7 +121,13 @@ Unreal 기반 RL은 로컬 단일 인스턴스만으로 반복 속도가 부족�
 
 각 에이전트는 매 에피소드마다 **Strike / Vanguard / Support** 클래스를 부여받습니다. 클래스마다 요구되는 포지셔닝 전략이 근본적으로 다르므로, 각 클래스에 **독립된 정책 네트워크**를 할당하고, 역할에 특화된 보상 함수를 적용했습니다.
 
-<div class="project-media-grid"><figure class="project-media"><img src="/gifs/project1/project1_strike.gif" alt="" loading="lazy"></figure><figure class="project-media"><img src="/gifs/project1/project1_vanguard.gif" alt="" loading="lazy"></figure><figure class="project-media"><img src="/gifs/project1/project1_support.gif" alt="" loading="lazy"></figure></div>
+아래 영상은 새 Skyreach 맵에서 세 역할의 대기 동작을 촬영한 장면입니다.
+
+<div class="project-media-grid role-clips">
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Strike 대기 동작" poster="/images/project1/strike.webp" src="/videos/project1/strike.mp4"><a href="/videos/project1/strike.mp4">Strike 대기 동작</a></video><figcaption>Strike · 원거리 공격</figcaption></figure>
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Vanguard 대기 동작" poster="/images/project1/vanguard.webp" src="/videos/project1/vanguard.mp4"><a href="/videos/project1/vanguard.mp4">Vanguard 대기 동작</a></video><figcaption>Vanguard · 전열 방어</figcaption></figure>
+<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Support 대기 동작" poster="/images/project1/support.webp" src="/videos/project1/support.mp4"><a href="/videos/project1/support.mp4">Support 대기 동작</a></video><figcaption>Support · 아군 회복</figcaption></figure>
+</div>
 
 | 클래스 | 역할 | 핵심 포지셔닝 목표 |
 | --- | --- | --- |

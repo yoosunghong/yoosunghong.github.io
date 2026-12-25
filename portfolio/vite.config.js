@@ -5,7 +5,7 @@ import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const staticAssetDirs = ['gifs', 'images', 'js', 'papers', 'formula', 'resume']
+const staticAssetDirs = ['gifs', 'images', 'js', 'papers', 'formula', 'resume', 'videos']
 const portfolioRoot = dirname(fileURLToPath(import.meta.url))
 const repositoryRoot = resolve(portfolioRoot, '..')
 
@@ -39,6 +39,7 @@ function copyHugoStaticAssets() {
         }
 
         const contentTypes = {
+          '.mp4': 'video/mp4',
           '.gif': 'image/gif',
           '.jpg': 'image/jpeg',
           '.jpeg': 'image/jpeg',

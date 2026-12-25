@@ -1422,6 +1422,63 @@ button, input, textarea, select {
         margin: 28px 0;
     }
 
+    .project-media video {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #0b1421;
+        border-radius: 8px;
+    }
+
+    .comparison-replay {
+        container-type: inline-size;
+    }
+
+    /* Leave room for native controls when a viewer pauses to read the weights. */
+    .comparison-replay video:not(:fullscreen) {
+        height: calc(65cqw + 62px);
+        object-fit: contain;
+        object-position: top;
+    }
+
+    .comparison-replay button {
+        display: block;
+        margin: 12px auto;
+        padding: 8px 16px;
+        border: 1px solid var(--color-border);
+        border-radius: 6px;
+        background: var(--color-bg-alt);
+        color: inherit;
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .comparison-replay button:hover {
+        text-decoration: underline;
+    }
+
+    .project-media-grid.role-clips {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .role-clips .project-media figcaption,
+    .project-media.comparison-replay figcaption {
+        font-size: 13px;
+    }
+
+    @media (max-width: 680px) {
+        .project-media-grid.role-clips {
+            grid-template-columns: minmax(0, 1fr);
+            justify-items: center;
+        }
+
+        .role-clips .project-media {
+            width: min(100%, 340px);
+        }
+    }
+
     .project-media img {
         width: 100%;
         max-height: 680px;
