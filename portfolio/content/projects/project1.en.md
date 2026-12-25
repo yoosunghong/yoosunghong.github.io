@@ -1,6 +1,16 @@
 * * *
 
-### Where do hand-set and dynamic weights send the team?
+### Two routes through Skyreach
+
+Follow the same Blue Strike slot from matching starting positions. The left team uses hand-set weights per role (H). The right team uses the policy’s output at each decision (D). The seven bars show the weights received by each Strike on a shared −1 to +1 scale.
+
+<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Two routes through Skyreach" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Two routes through Skyreach</a></video><figcaption><button type="button" data-video-time="7">Compare control of E at 0:07</button>At 0:07, Blue holds E on the right while E is still neutral on the left. The clock shows elapsed capture time. Both views use the same cuts.</figcaption></figure>
+
+The opening reel combines firefights from multiple courts. The side-by-side video follows two separate openings with the same starting positions, roles and opponent tier. Scripted opponents update at different intervals. Both videos were recorded after the combat fix and are separate from the Crosscourt results below.
+
+* * *
+
+### Move targets from the Crosscourt logs
 
 **Follow the white diamond at 0:18.** On the left, all five Blue agents target positions near C. On the right, two target B, two target D and one targets E. The diamond marks the target of the same Strike slot in each match. The bars show its seven received weights on the same scale.
 
@@ -8,7 +18,7 @@
 
 This replay uses two match logs with the same starting layout. Blue uses hand-set weights per role (H) on the left and policy outputs at each decision (D) on the right. Markers show the destinations selected by EQS. The decision logs do not track player movement. Of 144 pairs in the r1 test, this pair is closest to the median difference in final score margins (D−H).
 
-The cover and role clips show Skyreach after a fix to attacks and healing. The reported results come from earlier Crosscourt matches. Every match in both experiments recorded zero kill points, so combat may have been absent.
+This replay and the reported results come from the earlier Crosscourt matches. Every match in both experiments recorded zero kill points, so combat may have been absent.
 
 * * *
 

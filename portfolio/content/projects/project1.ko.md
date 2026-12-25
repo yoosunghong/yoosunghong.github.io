@@ -1,6 +1,16 @@
 * * *
 
-### 수동 고정값과 동적 가중치는 어디를 고를까?
+### Skyreach에서 비교한 두 이동 경로
+
+왼쪽은 역할별 수동 고정값(H), 오른쪽은 학습한 정책이 매번 출력하는 동적 가중치(D)입니다. 같은 자리에서 출발한 블루팀 Strike를 따라가며, 아래에 실제로 전달된 가중치 7개를 −1에서 +1까지 같은 눈금으로 표시했습니다.
+
+<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Skyreach에서 비교한 두 이동 경로" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Skyreach에서 비교한 두 이동 경로</a></video><figcaption><button type="button" data-video-time="7">00:07 거점 E 점령 시점 비교하기</button>영상 7초에 오른쪽 E는 파란색으로 바뀌었고 왼쪽 E는 아직 중립입니다. 표시된 시간은 촬영 시작 후 경과 시간입니다. 두 화면에서 같은 구간을 잘라 이어 붙였습니다.</figcaption></figure>
+
+위 전투 영상은 여러 코트의 교전 장면을 모았습니다. 좌우 비교 영상은 별도 두 경기의 초반부입니다. 초기 위치와 역할, 상대 난이도는 같고 상대 AI의 판단 간격은 다릅니다. 두 영상은 공격·회복을 수정한 후의 시연이며, 아래 Crosscourt 실험의 성과를 측정하는 데 쓰지 않았습니다.
+
+* * *
+
+### Crosscourt 실험 로그로 본 이동 목표
 
 **영상 18초에서 흰 마름모를 따라가 보세요.** 왼쪽에서는 다섯 명이 모두 중앙 C 근처를 목표로 삼습니다. 오른쪽에서는 두 명이 B, 두 명이 D, 한 명이 E 근처를 선택합니다. 흰 마름모는 두 경기에서 같은 슬롯을 맡은 Strike의 목표이며, 아래 막대는 이 캐릭터가 받은 가중치 7개입니다.
 
@@ -8,7 +18,7 @@
 
 같은 초기 배치에서 블루팀에 왼쪽은 역할별 수동 고정값(H)을, 오른쪽은 매 결정마다 정책이 출력한 값(D)을 적용했습니다. 화면의 점은 EQS가 고른 이동 목표를 나타냅니다. r1 본실험 144쌍 중 두 경기의 종료 시점 득점 차를 비교해 D−H가 중앙값에 가장 가까운 한 쌍을 골랐습니다.
 
-표지와 역할별 영상은 공격·회복 버그를 수정한 뒤 Skyreach에서 촬영했습니다. 아래 수치는 이전 Crosscourt 실험 결과입니다. 두 실험의 모든 경기에서 처치 점수가 0이어서 교전이 없었을 가능성이 큽니다.
+이 로그와 아래 수치는 기존 Crosscourt 실험에서 나왔습니다. 두 실험의 모든 경기에서 처치 점수가 0이어서 교전이 없었을 가능성이 큽니다.
 
 * * *
 

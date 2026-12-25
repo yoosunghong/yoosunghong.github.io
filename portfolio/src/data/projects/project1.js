@@ -15,6 +15,11 @@ const project1 = {
     "image": "/images/project1/skyreach.webp",
     "heroImage": "/images/project1/plaza.webp",
     "detailImage": "/images/project1/squad.webp",
+    "detailVideo": "/videos/project1/skyreach-combat.mp4",
+    "detailCaption": {
+        "ko": "Skyreach 5대5 시연 · 동적 가중치를 적용한 블루팀의 교전 장면",
+        "en": "Skyreach 5v5 demo · Blue team in combat with dynamic EQS weights"
+    },
     "detailAlt": {
         "ko": "Skyreach 중앙 광장에 선 블루팀의 Strike, Vanguard, Support",
         "en": "Blue team’s Strike, Vanguard and Support in the Skyreach plaza"
