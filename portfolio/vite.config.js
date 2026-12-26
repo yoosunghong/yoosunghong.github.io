@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
 import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chatPlugin } from './scripts/chat-plugin.mjs'
 
 const staticAssetDirs = ['gifs', 'images', 'js', 'papers', 'formula', 'resume', 'videos']
 const portfolioRoot = dirname(fileURLToPath(import.meta.url))
@@ -70,6 +71,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     copyHugoStaticAssets(),
+    chatPlugin(),
   ],
   base: '/',
   server: {

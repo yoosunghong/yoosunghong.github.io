@@ -7,6 +7,7 @@ import Footer from './components/layout/Footer'
 import ProjectDetail from './components/pages/ProjectDetail'
 import PublicationsPage from './components/pages/PublicationsPage'
 import HomePage from './components/pages/HomePage'
+import ChatWidget from './chat/ChatWidget'
 import { getProjectBySlug } from './data/projects'
 import { getPublicationById } from './data/publications'
 
@@ -168,6 +169,7 @@ function App() {
                     Top
                 </button>
             )}
+            <ChatWidget route={route} lang={lang} navigate={navigate} />
         </div>
     )
 }

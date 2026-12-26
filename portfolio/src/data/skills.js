@@ -400,5 +400,9 @@ export const credentials = [
     },
 ]
 
+// Credential groups shown on the home page, and so also what the chat assistant may cite.
+const HOME_CREDENTIALS = ['Certifications', 'Awards', 'Patents', 'Languages', 'Technical Contributions']
+export const homeCredentials = credentials.filter(({ title }) => HOME_CREDENTIALS.includes(title.en))
+
 export default skills
 

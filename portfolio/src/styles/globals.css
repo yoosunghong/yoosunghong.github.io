@@ -2345,3 +2345,12 @@ button, input, textarea, select {
     .academic-preview { width: min(100%, 220px); height: 135px; }
     .academic-home[lang="ko"] { font-size: 15px; line-height: 1.75; }
 }
+
+/* Capped project images (max-w-*) must still fit the column. Overflow widens the page on
+   phones, which also pushes fixed controls such as the chat button off screen. */
+@media (max-width: 1000px) {
+    figure > img:is(.max-w-2xl, .max-w-3xl, .max-w-4xl) { max-width: 100%; }
+}
+@media (max-width: 600px) {
+    figure > img[class*="max-w-"] { max-width: 100%; }
+}

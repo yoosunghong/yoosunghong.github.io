@@ -2,7 +2,7 @@ import { personalInfo } from '../../data/personal'
 import { projects } from '../../data/projects'
 import { publications } from '../../data/publications'
 import { experience } from '../../data/experience'
-import { skills, credentials } from '../../data/skills'
+import { skills, homeCredentials } from '../../data/skills'
 import profile from '../../assets/profile2.jpg'
 
 // 프로필 사진 표시 플래그 (임시 비활성화: false, 다시 표시하려면 true로 설정)
@@ -98,7 +98,7 @@ export default function HomePage({ lang, navigate }) {
                 ))}
                 </div>
             </section>
-            {credentials.filter(({ title }) => ['Certifications', 'Awards', 'Patents', 'Languages', 'Technical Contributions'].includes(title.en)).map(({ title, items }) => (
+            {homeCredentials.map(({ title, items }) => (
                 <section id={title.en.toLowerCase().replaceAll(' ', '-')} key={title.en} aria-labelledby={`${title.en.replaceAll(' ', '-')}-heading`}>
                     <h2 id={`${title.en.replaceAll(' ', '-')}-heading`}>{title.en === 'Technical Contributions' ? (lang === 'ko' ? '오픈소스 기여' : 'Open Source Contributions') : title.en === 'Languages' && lang === 'en' ? 'Language Proficiency' : title[lang]}</h2>
                     <div className="academic-list">

@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { after, before, beforeEach, test } from 'node:test'
+import worker, { knowledgeLang } from '../src/index.js'
+import { retrieve } from '../src/retrieval.js'
+
+const knowledge = {
+  title: 'Demo project',
+  facts: 'Project: Demo',
+  elsewhere: 'Other projects: GOBT (/projects/gobt)',
+  chunks: [
+    { heading: '개요 (Overview)', text: 'demo overview' },
+    { heading: 'GC 스파이크', text: '오브젝트 풀링으로 GC 스파이크를 제거했습니다.' },
+  ],
+}
+
+let gemini
+let received
+let reply
+let env
+
+const sse = (events) => events.map((event) => `data: ${typeof event === 'string' ? event : JSON.stringify(event)}\n\n`).join('')
+const delta = (text) => ({ event_type: 'step.delta', index: 1, delta: { type: 'text', text } })
+
+before(async () => {
+  gemini = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    received = { headers: req.headers, body: JSON.parse(body) }
+    res.writeHead(reply.status ?? 200, { 'Content-Type': 'text/event-stream' })
+    res.end(reply.body)
+  }).listen(0)
+  await new Promise((resolve) => gemini.once('listening', resolve))
+})
+after(() => gemini.close())
+beforeEach(() => {
+  reply = { body: sse([{ event_type: 'step.delta', delta: { type: 'thought_signature', signature: 'x' } }, delta('안녕'), delta('하세요'), { event_type: 'interaction.completed', interaction: { status: 'completed' } }, '[DONE]']) }
+  env = {
+    GEMINI_API_KEY: 'test-key',
+    GEMINI_ENDPOINT: `http://localhost:${gemini.address().port}/`,
+    SITE_ORIGIN: 'https://yoosung.dev',
+    loadKnowledge: async (file) => (file.startsWith('project-demo.') ? { ...knowledge, file } : null),
+  }
+})
+
+const post = (body, headers = {}) => worker.fetch(new Request('https://yoosung.dev/api/chat', {
+  method: 'POST',
+  headers: { Origin: 'https://yoosung.dev', ...headers },
+  body: typeof body === 'string' ? body : JSON.stringify(body),
+}), env)
+const question = (text = '강점이 뭐야?') => ({ scope: 'project/demo', lang: 'ko', messages: [{ role: 'user', text }] })
+const lines = async (response) => (await response.text()).trim().split('\n').map((line) => JSON.parse(line))
+
+test('streams answer text and finishes', async () => {
+  assert.deepEqual(await lines(await post(question())), [{ text: '안녕' }, { text: '하세요' }, { done: true }])
+  assert.equal(received.headers['x-goog-api-key'], 'test-key')
+  assert.equal(received.body.store, false)
+  assert.match(received.body.system_instruction, /ONE PROJECT/)
+  assert.match(received.body.system_instruction, /오브젝트 풀링/)
+})
+
+test('earlier turns are passed as quoted conversation', async () => {
+  const body = question('더 자세히')
+  body.messages.unshift({ role: 'user', text: 'first' }, { role: 'assistant', text: 'second' })
+  await lines(await post(body))
+  assert.match(received.body.input, /Visitor: first\n\nAssistant: second[\s\S]*더 자세히$/)
+})
+
+test('rejects other origins, bad input and unknown pages', async () => {
+  assert.equal((await post(question(), { Origin: 'https://evil.example' })).status, 403)
+  assert.equal((await post('{')).status, 400)
+  assert.equal((await post({ ...question(), scope: '../secret' })).status, 400)
+  assert.equal((await post(question('x'.repeat(1001)))).status, 400)
+  assert.equal((await post({ ...question(), scope: 'project/nope' })).status, 404)
+})
+
+test('reports rate limits, missing key and Gemini failures', async () => {
+  env.RATE_LIMITER = { limit: async () => ({ success: false }) }
+  assert.equal((await post(question())).status, 429)
+  delete env.RATE_LIMITER
+  reply = { status: 429, body: '{}' }
+  assert.deepEqual(await lines(await post(question())), [{ error: 'busy' }])
+  reply = { body: sse([delta('partial'), { event_type: 'error', error: { code: 'gateway_timeout', message: 'x' } }]) }
+  assert.deepEqual(await lines(await post(question())), [{ text: 'partial' }, { error: 'upstream' }])
+  delete env.GEMINI_API_KEY
+  assert.equal((await post(question())).status, 503)
+  assert.deepEqual(await (await worker.fetch(new Request('https://yoosung.dev/api/chat'), env)).json(), { ready: false })
+})
+
+test('searches the knowledge written in the language of the question', () => {
+  assert.equal(knowledgeLang('MAPPO가 뭐야', 'en'), 'ko')
+  assert.equal(knowledgeLang('What was the hardest problem?', 'ko'), 'en')
+  assert.equal(knowledgeLang('MAPPO?', 'ko'), 'ko')
+})
+
+test('retrieval keeps the overview and the matching section, in page order, within budget', () => {
+  const filler = Array.from({ length: 30 }, (_, i) => ({ heading: `섹션 ${i}`, text: `무관한 내용 ${i} `.repeat(40) }))
+  const chunks = [knowledge.chunks[0], ...filler, knowledge.chunks[1]]
+  const picked = retrieve(chunks, { question: 'GC 스파이크는 어떻게 없앴나요?', budget: 2000 })
+  assert.equal(picked[0].heading, '개요 (Overview)')
+  assert.equal(picked.at(-1).heading, 'GC 스파이크')
+  assert.ok(picked.reduce((n, c) => n + c.heading.length + c.text.length, 0) <= 2000)
+})
