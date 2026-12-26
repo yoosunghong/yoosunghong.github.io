@@ -42,7 +42,7 @@ export const projectKeywords = {
         en: ['Blockchain and DID (Hyperledger Indy)', 'Security and data integrity', 'IoT and MQTT communication', 'Network protocol design', 'Unity and C#', 'Asynchronous processing', 'Backend (Node.js)', 'Research paper and awards'],
     },
     orbitparty: {
-        ko: ['멀티플레이 게임(Photon Fusion 2)', 'Unity 6', '물리 기반 파티 게임', '캐주얼 게임'],
-        en: ['Multiplayer game (Photon Fusion 2)', 'Unity 6', 'Physics-based party game', 'Casual game'],
+        ko: ['게임 디렉팅', '멀티플레이 게임(Photon Fusion 2)', 'Unity 6', '물리 기반 파티 게임', '캐주얼 게임'],
+        en: ['Game direction', 'Multiplayer game (Photon Fusion 2)', 'Unity 6', 'Physics-based party game', 'Casual game'],
     },
 }

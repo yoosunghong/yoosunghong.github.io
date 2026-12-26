@@ -11,6 +11,7 @@ const orbitparty = {
     },
     image: '/images/orbitparty/cover.webp',
     detailImage: '/images/orbitparty/gameplay.webp',
+    role: { ko: '메인 디렉터, 프로그래밍', en: 'Main Director, Programming' },
     tags: ['Unity 6', 'Photon Fusion 2', 'Party Brawler'],
     highlightsTitle: { ko: '게임 특징', en: 'Game Features' },
     highlights: {
