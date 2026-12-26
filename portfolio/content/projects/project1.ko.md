@@ -1,12 +1,25 @@
 * * *
 
+### 게임 안에서 보는 EQS 가중치
+
+경기를 보면서 NPC의 판단 근거를 바로 확인할 수 있는 관전 화면입니다. NPC를 클릭하면 체력, 목표 거점, 현재 EQS 가중치 7개가 나타나고, 3인칭으로 따라가면서 가중치가 바뀌는 모습을 볼 수 있습니다.
+
+<div class="project-media-grid">
+<figure class="project-media"><img src="/gifs/project1/select.gif" alt="NPC를 클릭하자 머리 위 홀로그램과 하단 정보창이 나타나는 장면" width="640" height="360" loading="lazy"><figcaption>NPC 선택 · 체력, 목표, 현재 가중치</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/third.gif" alt="NPC를 3인칭으로 따라가며 가중치를 보는 장면" width="640" height="360" loading="lazy"><figcaption>3인칭 시점 · 오른쪽 아래가 실시간 가중치</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/capture.gif" alt="점령이 진행되며 바닥 레이저가 파란색으로 채워지는 장면" width="640" height="360" loading="lazy"><figcaption>거점 점령 · 테두리가 진행도만큼 팀 색으로 채워짐</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/combat.gif" alt="블루팀과 레드팀이 교전하는 장면" width="640" height="360" loading="lazy"><figcaption>교전 · 사격과 회복</figcaption></figure>
+</div>
+
+* * *
+
 ### Skyreach에서 비교한 두 이동 경로
 
-왼쪽은 역할별 수동 고정값(H), 오른쪽은 학습한 정책이 매번 출력하는 동적 가중치(D)입니다. 같은 자리에서 출발한 블루팀 Strike를 따라가며, 아래에 실제로 전달된 가중치 7개를 −1에서 +1까지 같은 눈금으로 표시했습니다.
+왼쪽 경기의 블루팀은 역할별 수동 고정값(H), 오른쪽은 학습한 정책이 매번 출력하는 동적 가중치(D)를 씁니다. 게임 안의 팀 비교 화면을 그대로 녹화했으며, 두 경기의 같은 Strike를 따라갑니다. 아래 막대는 이 캐릭터가 받은 가중치 7개를 −1에서 +1까지 같은 눈금으로 보여 줍니다.
 
-<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Skyreach에서 비교한 두 이동 경로" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Skyreach에서 비교한 두 이동 경로</a></video><figcaption><button type="button" data-video-time="7">00:07 거점 E 점령 시점 비교하기</button>영상 7초에 오른쪽 E는 파란색으로 바뀌었고 왼쪽 E는 아직 중립입니다. 표시된 시간은 촬영 시작 후 경과 시간입니다. 두 화면에서 같은 구간을 잘라 이어 붙였습니다.</figcaption></figure>
+<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Skyreach에서 비교한 두 이동 경로" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Skyreach에서 비교한 두 이동 경로</a></video><figcaption><button type="button" data-video-time="9">00:09 같은 Strike의 위치 비교하기</button>영상 9초에 왼쪽 Strike는 이미 거점 E 안에 있고, 오른쪽 Strike는 아직 벽 뒤에 있습니다. 두 팀 모두 E를 점령하며, 이 구간의 득점은 거의 같습니다. 왼쪽 막대는 고정돼 있고 오른쪽 막대는 결정할 때마다 바뀝니다.</figcaption></figure>
 
-상단 GIF에는 여러 코트에서 벌어진 교전 장면을 담았습니다. 좌우 비교 영상은 별도 두 경기의 초반부입니다. 초기 위치와 역할, 상대 난이도는 같고 상대 AI의 판단 간격은 다릅니다. 두 시연 모두 공격·회복을 수정한 뒤 촬영했으며, 아래 Crosscourt 실험의 성과를 측정하는 데 쓰지 않았습니다.
+두 경기는 초기 위치와 역할, 상대 난이도가 같고 상대 AI의 판단 간격은 다릅니다. 시연 장면은 모두 공격·회복을 수정한 뒤 Skyreach에서 촬영했으며, 아래 Crosscourt 실험의 성과를 측정하는 데 쓰지 않았습니다.
 
 * * *
 

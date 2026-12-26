@@ -16,15 +16,15 @@ const project1 = {
     },
     "image": "/images/project1/skyreach.webp",
     "gif": "/gifs/project1/skyreach-preview.gif",
-    "heroImage": combatGif,
+    "heroImage": "/gifs/project1/combat.gif",
     "detailImage": combatGif,
     "detailCaption": {
-        "ko": "Skyreach 5대5 시연 · 동적 가중치를 적용한 블루팀의 교전 장면",
-        "en": "Skyreach 5v5 demo · Blue team in combat with dynamic EQS weights"
+        "ko": "Skyreach 5대5 시연 · 교전, NPC 선택, 3인칭 시점의 EQS 가중치 화면",
+        "en": "Skyreach 5v5 demo · combat, NPC selection and live EQS weights in third person"
     },
     "detailAlt": {
-        "ko": "Skyreach 거점에서 레드팀과 교전하는 블루팀",
-        "en": "Blue team fighting Red at a capture point in Skyreach"
+        "ko": "Skyreach 거점 교전과 NPC의 EQS 가중치를 보여 주는 관전 화면",
+        "en": "Combat at a Skyreach capture point and the spectator view of an NPC’s EQS weights"
     },
     "period": "2025.08 - 2026.03",
     "team": {

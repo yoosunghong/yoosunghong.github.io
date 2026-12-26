@@ -1,12 +1,25 @@
 * * *
 
+### Reading EQS weights in the game
+
+The spectator view shows why an NPC moves where it does. Click an NPC to see its health, target point and seven current EQS weights, or follow it in third person and watch the weights change.
+
+<div class="project-media-grid">
+<figure class="project-media"><img src="/gifs/project1/select.gif" alt="Clicking an NPC opens a hologram over its head and a panel below" width="640" height="360" loading="lazy"><figcaption>Select an NPC · health, target and current weights</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/third.gif" alt="Following an NPC in third person next to its weights" width="640" height="360" loading="lazy"><figcaption>Third person · live weights at the lower right</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/capture.gif" alt="The floor ring fills with blue as the point is captured" width="640" height="360" loading="lazy"><figcaption>Capture · the ring fills with the team colour</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/combat.gif" alt="Blue and Red teams exchanging fire" width="640" height="360" loading="lazy"><figcaption>Combat · shooting and healing</figcaption></figure>
+</div>
+
+* * *
+
 ### Two routes through Skyreach
 
-Follow the same Blue Strike slot from matching starting positions. The left team uses hand-set weights per role (H). The right team uses the policy’s output at each decision (D). The seven bars show the weights received by each Strike on a shared −1 to +1 scale.
+Blue uses hand-set weights per role (H) in the left match and the policy’s output at each decision (D) in the right one. This is the game’s own comparison screen, following the same Strike slot in both matches. The bars show the seven weights each Strike received on a shared −1 to +1 scale.
 
-<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Two routes through Skyreach" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Two routes through Skyreach</a></video><figcaption><button type="button" data-video-time="7">Compare control of E at 0:07</button>At 0:07, Blue holds E on the right while E is still neutral on the left. The clock shows elapsed capture time. Both views use the same cuts.</figcaption></figure>
+<figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Two routes through Skyreach" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Two routes through Skyreach</a></video><figcaption><button type="button" data-video-time="9">Compare the two Strikes at 0:09</button>At 0:09, the Strike on the left is already on point E while the one on the right is still behind the wall. Both teams go on to take E, and their scores stay nearly equal in this clip. The bars on the left never change; those on the right change with each decision.</figcaption></figure>
 
-The opening GIF combines firefights from multiple courts. The side-by-side video follows two separate openings with the same starting positions, roles and opponent tier. Scripted opponents update at different intervals. Both demos were recorded after the combat fix and are separate from the Crosscourt results below.
+Both matches share starting positions, roles and opponent tier. Scripted opponents update at different intervals. All demo footage was recorded on Skyreach after the combat fix and is separate from the Crosscourt results below.
 
 * * *
 
