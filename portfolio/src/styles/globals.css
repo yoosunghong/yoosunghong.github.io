@@ -2284,6 +2284,12 @@ button, input, textarea, select {
 .display-controls button:active { transform: scale(0.95); }
 .display-controls button:focus-visible { border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) { .display-controls button { transition: none; } }
+/* Without a side margin wide enough for the buttons, they sit in a solid top bar and the page scrolls under it. */
+@media (max-width: 1080px) {
+    .display-controls { top: 0; left: 0; right: 0; justify-content: flex-end; box-sizing: border-box; height: 56px; padding: 7px 16px; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+    .display-controls button { width: 40px; height: 40px; box-shadow: none; }
+    .academic-home section { scroll-margin-top: 56px; }
+}
 .academic-home { max-width: 900px; margin: 0 auto; padding: 100px 30px 64px; font-size: 15px; font-weight: 400; line-height: 1.65; }
 .academic-home[lang="ko"] { font-size: 14px; line-height: 1.85; word-break: keep-all; }
 .academic-home section + section { margin-top: 42px; }
@@ -2305,7 +2311,6 @@ button, input, textarea, select {
 .academic-authors { font-size: 0.94em; }
 .academic-experience-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 @media (max-width: 600px) {
-    .display-controls { top: 14px; right: 16px; }
     .academic-home { padding: 84px 24px 48px; }
     .academic-intro { grid-template-columns: minmax(0, 1fr) 90px; gap: 18px; }
     .academic-portrait { width: 90px; height: 112px; }
