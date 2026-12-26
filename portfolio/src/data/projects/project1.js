@@ -1,7 +1,7 @@
 import project1KoContent from '../../../content/projects/project1.ko.md?raw'
 import project1EnContent from '../../../content/projects/project1.en.md?raw'
 
-const combatGif = '/gifs/project1/skyreach-combat.gif'
+const combatGif = '/gifs/project1/spectator-demo.gif'
 
 const project1 = {
     "id": 1,
@@ -14,9 +14,9 @@ const project1 = {
         "ko": "MAPPO 정책으로 UE5 EQS 가중치를 제어해, 수작업 고정 가중치보다 경기 종료 점수 차를 평균 439점 높인 5대5 거점전 AI",
         "en": "A 5v5 capture-point AI whose MAPPO policy controls UE5 EQS weights, finishing 439 points higher in average score margin than hand-set weights"
     },
-    "image": "/images/project1/skyreach.webp",
-    "gif": "/gifs/project1/skyreach-preview.gif",
-    "heroImage": "/gifs/project1/combat.gif",
+    "image": "/images/project1/spectator-cover.webp",
+    "gif": "/gifs/project1/spectator-preview.gif",
+    "heroImage": "/gifs/project1/spectator-combat.gif",
     "detailImage": combatGif,
     "detailCaption": {
         "ko": "Skyreach 5대5 시연 · 교전, NPC 선택, 3인칭 시점의 EQS 가중치 화면",
