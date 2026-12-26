@@ -31,6 +31,7 @@ Worker 코드를 고쳤을 때는 `npx wrangler@4.172.1 deploy`만 다시 실행
 - 모델: `wrangler.toml`의 `GEMINI_MODEL`
 - 요청 제한: `wrangler.toml`의 `ratelimits` (IP당 분당 10회, Cloudflare 지역별 근삿값)
 - 답변 방침: `src/prompt.js`
+- 대표 프로젝트, 프로젝트별 핵심 키워드, 함께 밝힐 한계: `portfolio/src/data/projectKeywords.js` (새 프로젝트를 추가하면 여기에도 키워드를 넣어야 빌드됩니다)
 - 비용 상한은 Google AI Studio의 사용량 한도에서 설정합니다. 무료 등급에서는 입력 내용이 Google 제품 개선에 쓰일 수 있습니다.
 
 테스트: `npm test`

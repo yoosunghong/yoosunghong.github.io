@@ -56,6 +56,7 @@ test('streams answer text and finishes', async () => {
   assert.equal(received.headers['x-goog-api-key'], 'test-key')
   assert.equal(received.body.store, false)
   assert.match(received.body.system_instruction, /ONE PROJECT/)
+  assert.match(received.body.system_instruction, /Matching a skill to projects\n- Every project/)
   assert.match(received.body.system_instruction, /오브젝트 풀링/)
 })
 

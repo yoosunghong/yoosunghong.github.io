@@ -2,6 +2,7 @@
 // Runs at build time (and per request in dev); see scripts/chat-plugin.mjs.
 import { personalInfo } from '../data/personal'
 import { projects, getProjectBySlug } from '../data/projects'
+import { FEATURED_PROJECT, projectCaveats, projectKeywords } from '../data/projectKeywords'
 import { publications, getPublicationById } from '../data/publications'
 import { experience } from '../data/experience'
 import { skills, homeCredentials } from '../data/skills'
@@ -82,13 +83,26 @@ export const chunkMarkdown = (markdown) => {
     return sections
 }
 
+const featuredNote = (project, lang) => (project.slug === FEATURED_PROJECT
+    ? label(lang, '대표 프로젝트입니다.', 'This is the flagship project.')
+    : null)
+const keywordLine = (project, lang) => `${label(lang, '핵심 키워드', 'Skill keywords')}: ${projectKeywords[project.slug][lang].join(', ')}`
+
+const caveatLine = (project, lang) => projectCaveats[project.slug]
+    && `${label(lang, '이 수치를 말할 때 함께 밝힐 점', 'Say this whenever you give that number')}: ${projectCaveats[project.slug][lang]}`
+const roleLine = (project, lang) => `${label(lang, '역할', 'Role')}: ${project.role?.[lang]
+    ?? label(lang, '포트폴리오에 적혀 있지 않음(홍유성 님이 무엇을 맡았는지 단정하지 말 것)', 'not stated in the portfolio (do not claim what Yoosung did on it)')}`
+
 const projectFacts = (project, lang) => [
     `${label(lang, '프로젝트', 'Project')}: ${project.title[lang]}`,
     `${label(lang, '페이지', 'Page')}: ${pathForScope(`project/${project.slug}`)}`,
+    featuredNote(project, lang),
     project.description[lang],
+    caveatLine(project, lang),
+    keywordLine(project, lang),
     project.period && `${label(lang, '기간', 'Period')}: ${project.period}`,
     project.team && `${label(lang, '팀 규모', 'Team')}: ${project.team[lang]}`,
-    project.role && `${label(lang, '역할', 'Role')}: ${project.role[lang]}`,
+    roleLine(project, lang),
     project.tags && `${label(lang, '기술', 'Technologies')}: ${project.tags.join(', ')}`,
     project.github && `GitHub: ${project.github}`,
     project.youtube && `YouTube: ${project.youtube}`,
@@ -115,9 +129,17 @@ const profile = (lang) => [
     `${label(lang, '경력', 'Experience')}:\n${bullets(experience.map((item) => `${item.company[lang]}, ${item.role[lang]} (${item.period})`))}`,
 ].join('\n')
 
+// The flagship comes first; the rest keep the page order.
 const projectIndex = (lang, exceptSlug) => bullets(projects
     .filter(({ slug }) => slug !== exceptSlug)
-    .map((project) => `${project.title[lang]} (${pathForScope(`project/${project.slug}`)}): ${project.description[lang]}`))
+    .sort((a, b) => (b.slug === FEATURED_PROJECT) - (a.slug === FEATURED_PROJECT))
+    .map((project) => [
+        `${project.title[lang]} (${pathForScope(`project/${project.slug}`)}):`,
+        featuredNote(project, lang),
+        project.description[lang],
+        caveatLine(project, lang) && `[${caveatLine(project, lang)}]`,
+        `[${roleLine(project, lang)}] [${keywordLine(project, lang)}]`,
+    ].filter(Boolean).join(' ')))
 
 const homeChunks = (lang) => [
     ...experience.map((item) => ({
@@ -198,7 +220,7 @@ export const buildKnowledge = (scope, lang) => {
     return {
         ...base,
         title: label(lang, '포트폴리오 전체', 'Whole portfolio'),
-        facts: profile(lang),
+        facts: `${profile(lang)}\n\n${label(lang, '프로젝트와 핵심 키워드', 'Projects and skill keywords')}:\n${projectIndex(lang)}`,
         elsewhere: '',
         chunks: homeChunks(lang),
     }
