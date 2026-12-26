@@ -6,7 +6,7 @@
 
 <figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Skyreach에서 비교한 두 이동 경로" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Skyreach에서 비교한 두 이동 경로</a></video><figcaption><button type="button" data-video-time="7">00:07 거점 E 점령 시점 비교하기</button>영상 7초에 오른쪽 E는 파란색으로 바뀌었고 왼쪽 E는 아직 중립입니다. 표시된 시간은 촬영 시작 후 경과 시간입니다. 두 화면에서 같은 구간을 잘라 이어 붙였습니다.</figcaption></figure>
 
-위 전투 영상은 여러 코트의 교전 장면을 모았습니다. 좌우 비교 영상은 별도 두 경기의 초반부입니다. 초기 위치와 역할, 상대 난이도는 같고 상대 AI의 판단 간격은 다릅니다. 두 영상은 공격·회복을 수정한 후의 시연이며, 아래 Crosscourt 실험의 성과를 측정하는 데 쓰지 않았습니다.
+상단 GIF에는 여러 코트에서 벌어진 교전 장면을 담았습니다. 좌우 비교 영상은 별도 두 경기의 초반부입니다. 초기 위치와 역할, 상대 난이도는 같고 상대 AI의 판단 간격은 다릅니다. 두 시연 모두 공격·회복을 수정한 뒤 촬영했으며, 아래 Crosscourt 실험의 성과를 측정하는 데 쓰지 않았습니다.
 
 * * *
 
@@ -131,12 +131,12 @@ Unreal 기반 RL은 로컬 단일 인스턴스만으로 반복 속도가 부족�
 
 각 에이전트는 매 에피소드마다 **Strike / Vanguard / Support** 클래스를 부여받습니다. 클래스마다 요구되는 포지셔닝 전략이 근본적으로 다르므로, 각 클래스에 **독립된 정책 네트워크**를 할당하고, 역할에 특화된 보상 함수를 적용했습니다.
 
-아래 영상은 새 Skyreach 맵에서 세 역할의 대기 동작을 촬영한 장면입니다.
+아래 GIF는 Skyreach 맵에서 각 클래스의 대기 동작을 보여 줍니다.
 
 <div class="project-media-grid role-clips">
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Strike 대기 동작" poster="/images/project1/strike.webp" src="/videos/project1/strike.mp4"><a href="/videos/project1/strike.mp4">Strike 대기 동작</a></video><figcaption>Strike · 원거리 공격</figcaption></figure>
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Vanguard 대기 동작" poster="/images/project1/vanguard.webp" src="/videos/project1/vanguard.mp4"><a href="/videos/project1/vanguard.mp4">Vanguard 대기 동작</a></video><figcaption>Vanguard · 전열 방어</figcaption></figure>
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Support 대기 동작" poster="/images/project1/support.webp" src="/videos/project1/support.mp4"><a href="/videos/project1/support.mp4">Support 대기 동작</a></video><figcaption>Support · 아군 회복</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/strike.gif" alt="Strike 대기 동작" width="384" height="432" loading="lazy"><figcaption>Strike · 원거리 공격</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/vanguard.gif" alt="Vanguard 대기 동작" width="384" height="432" loading="lazy"><figcaption>Vanguard · 전열 방어</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/support.gif" alt="Support 대기 동작" width="384" height="432" loading="lazy"><figcaption>Support · 아군 회복</figcaption></figure>
 </div>
 
 | 클래스 | 역할 | 핵심 포지셔닝 목표 |

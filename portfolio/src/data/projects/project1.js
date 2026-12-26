@@ -1,6 +1,8 @@
 import project1KoContent from '../../../content/projects/project1.ko.md?raw'
 import project1EnContent from '../../../content/projects/project1.en.md?raw'
 
+const combatGif = '/gifs/project1/skyreach-combat.gif'
+
 const project1 = {
     "id": 1,
     "slug": "dynamic-eqs",
@@ -13,16 +15,16 @@ const project1 = {
         "en": "A 5v5 capture-point AI whose MAPPO policy controls UE5 EQS weights, finishing 439 points higher in average score margin than hand-set weights"
     },
     "image": "/images/project1/skyreach.webp",
-    "heroImage": "/images/project1/plaza.webp",
-    "detailImage": "/images/project1/squad.webp",
-    "detailVideo": "/videos/project1/skyreach-combat.mp4",
+    "gif": "/gifs/project1/skyreach-preview.gif",
+    "heroImage": combatGif,
+    "detailImage": combatGif,
     "detailCaption": {
         "ko": "Skyreach 5대5 시연 · 동적 가중치를 적용한 블루팀의 교전 장면",
         "en": "Skyreach 5v5 demo · Blue team in combat with dynamic EQS weights"
     },
     "detailAlt": {
-        "ko": "Skyreach 중앙 광장에 선 블루팀의 Strike, Vanguard, Support",
-        "en": "Blue team’s Strike, Vanguard and Support in the Skyreach plaza"
+        "ko": "Skyreach 거점에서 레드팀과 교전하는 블루팀",
+        "en": "Blue team fighting Red at a capture point in Skyreach"
     },
     "period": "2025.08 - 2026.03",
     "team": {

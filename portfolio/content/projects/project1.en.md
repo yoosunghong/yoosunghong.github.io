@@ -6,7 +6,7 @@ Follow the same Blue Strike slot from matching starting positions. The left team
 
 <figure class="project-media comparison-replay combat-replay"><video controls muted playsinline preload="none" width="1920" height="1080" aria-label="Two routes through Skyreach" poster="/images/project1/skyreach-hd.webp" src="/videos/project1/skyreach-hd.mp4"><a href="/videos/project1/skyreach-hd.mp4">Two routes through Skyreach</a></video><figcaption><button type="button" data-video-time="7">Compare control of E at 0:07</button>At 0:07, Blue holds E on the right while E is still neutral on the left. The clock shows elapsed capture time. Both views use the same cuts.</figcaption></figure>
 
-The opening reel combines firefights from multiple courts. The side-by-side video follows two separate openings with the same starting positions, roles and opponent tier. Scripted opponents update at different intervals. Both videos were recorded after the combat fix and are separate from the Crosscourt results below.
+The opening GIF combines firefights from multiple courts. The side-by-side video follows two separate openings with the same starting positions, roles and opponent tier. Scripted opponents update at different intervals. Both demos were recorded after the combat fix and are separate from the Crosscourt results below.
 
 * * *
 
@@ -151,12 +151,12 @@ The environment is a **5v5 team-based Capture the Point** mode featuring 5 captu
 
 Each agent is assigned a specific class—**Strike, Vanguard, or Support**—at the start of every episode. Since each class requires a fundamentally different positioning strategy, I assigned **independent policy networks** to each class and applied role-specific reward functions.
 
-These clips show the three idle animations on the new Skyreach map.
+These GIFs show each class’s idle animation on Skyreach.
 
 <div class="project-media-grid role-clips">
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Strike idle animation" poster="/images/project1/strike.webp" src="/videos/project1/strike.mp4"><a href="/videos/project1/strike.mp4">Strike idle animation</a></video><figcaption>Strike · Ranged attack</figcaption></figure>
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Vanguard idle animation" poster="/images/project1/vanguard.webp" src="/videos/project1/vanguard.mp4"><a href="/videos/project1/vanguard.mp4">Vanguard idle animation</a></video><figcaption>Vanguard · Front line</figcaption></figure>
-<figure class="project-media"><video controls muted playsinline loop preload="none" width="640" height="720" aria-label="Support idle animation" poster="/images/project1/support.webp" src="/videos/project1/support.mp4"><a href="/videos/project1/support.mp4">Support idle animation</a></video><figcaption>Support · Healing</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/strike.gif" alt="Strike idle animation" width="384" height="432" loading="lazy"><figcaption>Strike · Ranged attack</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/vanguard.gif" alt="Vanguard idle animation" width="384" height="432" loading="lazy"><figcaption>Vanguard · Front line</figcaption></figure>
+<figure class="project-media"><img src="/gifs/project1/support.gif" alt="Support idle animation" width="384" height="432" loading="lazy"><figcaption>Support · Healing</figcaption></figure>
 </div>
 
 | Class | Role | Core Positioning Objective |

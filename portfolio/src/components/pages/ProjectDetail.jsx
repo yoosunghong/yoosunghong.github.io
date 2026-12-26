@@ -660,22 +660,10 @@ function ProjectDetail({ project, lang, navigate }) {
                 <div className="container-max project-detail-layout" ref={contentRef}>
                     <div className="project-detail-main" onClick={handleMediaClick}>
                         <div className="detail-media">
-                            {project.detailVideo ? (
-                                <figure>
-                                    <video
-                                        key={project.detailVideo}
-                                        controls muted playsInline preload="none"
-                                        poster={project.detailImage}
-                                        src={project.detailVideo}
-                                        aria-label={project.detailCaption[lang]}
-                                    >
-                                        <a href={project.detailVideo}>{project.detailCaption[lang]}</a>
-                                    </video>
-                                    <figcaption>{project.detailCaption[lang]}</figcaption>
-                                </figure>
-                            ) : (
+                            <figure>
                                 <img src={project.detailImage || project.gif || project.image} alt={project.detailAlt?.[lang] || project.title[lang]} />
-                            )}
+                                {project.detailCaption && <figcaption>{project.detailCaption[lang]}</figcaption>}
+                            </figure>
                         </div>
 
                         <h2 className="section-title small">{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
