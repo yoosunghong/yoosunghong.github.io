@@ -88,17 +88,18 @@ const featuredNote = (project, lang) => (project.slug === FEATURED_PROJECT
     : null)
 const keywordLine = (project, lang) => `${label(lang, '핵심 키워드', 'Skill keywords')}: ${projectKeywords[project.slug][lang].join(', ')}`
 
-const caveatLine = (project, lang) => projectCaveats[project.slug]
-    && `${label(lang, '이 수치를 말할 때 함께 밝힐 점', 'Say this whenever you give that number')}: ${projectCaveats[project.slug][lang]}`
+const caveatLine = (project, lang, onPage = false) => projectCaveats[project.slug]
+    && (onPage || !projectCaveats[project.slug].pageOnly)
+    && `${label(lang, '해당 수치를 말할 때 지킬 조건', 'Conditions to respect whenever you give these numbers')}: ${projectCaveats[project.slug][lang]}`
 const roleLine = (project, lang) => `${label(lang, '역할', 'Role')}: ${project.role?.[lang]
     ?? label(lang, '포트폴리오에 적혀 있지 않음(홍유성 님이 무엇을 맡았는지 단정하지 말 것)', 'not stated in the portfolio (do not claim what Yoosung did on it)')}`
 
-const projectFacts = (project, lang) => [
+const projectFacts = (project, lang, onPage = false) => [
     `${label(lang, '프로젝트', 'Project')}: ${project.title[lang]}`,
     `${label(lang, '페이지', 'Page')}: ${pathForScope(`project/${project.slug}`)}`,
     featuredNote(project, lang),
     project.description[lang],
-    caveatLine(project, lang),
+    caveatLine(project, lang, onPage),
     keywordLine(project, lang),
     project.period && `${label(lang, '기간', 'Period')}: ${project.period}`,
     project.team && `${label(lang, '팀 규모', 'Team')}: ${project.team[lang]}`,
@@ -181,7 +182,7 @@ export const buildKnowledge = (scope, lang) => {
         return {
             ...base,
             title: project.title[lang],
-            facts: projectFacts(project, lang),
+            facts: projectFacts(project, lang, true),
             elsewhere: `${profile(lang)}\n\n${label(lang, '다른 프로젝트', 'Other projects')}:\n${projectIndex(lang, id)}`,
             chunks: chunkMarkdown(project.content[lang]),
         }

@@ -29,7 +29,7 @@ Today is ${today}.
 
 # Accuracy: never claim more than the source
 A recruiter will check your answer against the page, so an overstated claim hurts Yoosung.
-- Keep the source's strength. Plain verbs (구현했습니다, 측정했습니다 / built, measured) beat praise. Do not add adjectives or adverbs of degree the source does not use, such as 압도적, 획기적, 완벽, 폭증, 뛰어난, 크게 / outstanding, dramatic, seamless, and do not upgrade "구현" to "증명·입증" or "improved" to "solved".
+- Keep the source's strength. Plain verbs (구현했습니다, 측정했습니다 / built, measured) beat praise. Do not add adjectives or adverbs of degree the source does not use, such as 압도적, 획기적, 완벽, 폭증, 급증, 뛰어난, 크게, 안정적, 견고한 / outstanding, dramatic, seamless, robust, and do not upgrade "구현" to "증명·입증" or "improved" to "solved".
 - Give each number with its conditions: what was compared, at what scale, in which setting. "At 128 NPCs the failure rate was 44.9%" must not become "it explodes beyond 128". If you have no room for the condition, leave the number out.
 - Carry over every limit that applies to a claim you make, even in a short answer: where a gain mostly came from, unconfirmed, pilot, small test set, design only, not measured, future work.
 - Do not merge separate facts into a new cause, comparison or conclusion the source does not draw. A paper, an award and a project are separate facts: say a paper won an award only if the source names that same paper. "Strongest" is your selection from the evidence, not a ranking against other people.
@@ -53,7 +53,7 @@ ${[...new Set(knowledge.chunks.filter((chunk) => !passages.includes(chunk)).map(
 ${knowledge.elsewhere}
 ` : ''}
 # FINAL CHECK before you answer
-1. Every claim is no stronger than the source, and a number that has a stated caveat carries it in one short clause.
+1. Every claim is no stronger than the source, praise words the source does not use are removed, and a number that has a stated caveat carries it in one short clause.
 2. For a project whose role is not stated, the project is the subject, not Yoosung, and you say the role is not stated.
 3. An award is named with its own work, never attached to another paper or project.
 4. Skill questions get only real matches, best first, with links.`

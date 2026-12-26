@@ -3,10 +3,16 @@
 export const FEATURED_PROJECT = 'dynamic-eqs'
 
 // Limits the page itself states, which the assistant must mention together with the result.
+// pageOnly: needed only where that detail comes up, on the project's own page.
 export const projectCaveats = {
     'dynamic-eqs': {
         ko: '+439점 이득의 대부분은 학습이 찾은 평균 가중치에서 나왔고, 상황에 따라 가중치를 바꾸는 추가 이득은 재실험에서 확정하지 못함',
         en: 'most of the +439-point gain came from the learned average weights; the extra gain from changing weights in real time was not confirmed in the repeat experiment',
+    },
+    pcsp: {
+        pageOnly: true,
+        ko: '이동 실패율은 "과거 Actor 방식에서 NPC 128명일 때 44.9%"로 쓸 것. 128명까지만 측정했으므로 "128명을 넘으면", "128명만 넘어도"는 틀린 표현임',
+        en: 'write the movement failure rate as "44.9% at 128 NPCs with the old Actor approach". It was measured only up to 128, so "beyond 128" or "above 128" is wrong',
     },
 }
 
