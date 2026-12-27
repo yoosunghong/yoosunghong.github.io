@@ -545,75 +545,60 @@ function ProjectDetail({ project, lang, navigate }) {
     }
 
     return (
-        <main className="project-detail-page">
-            <section
-                className="project-detail-hero"
-                style={{ backgroundImage: `linear-gradient(105deg, rgba(8,14,26,0.94), rgba(8,14,26,0.64)), url(${project.heroImage || project.gif || project.image})` }}
-            >
-                <div className="container-max">
-                    <button className="back-button light" onClick={() => navigate(lang === 'ko' ? '/ko#projects' : '/#projects')}>
-                        <ArrowLeft size={16} />
+        <main className="project-detail-page" lang={lang}>
+            <header className="project-detail-hero">
+                <div className="project-detail-hero-inner">
+                    <button className="project-back-link" onClick={() => navigate(lang === 'ko' ? '/ko#projects' : '/#projects')}>
+                        <ArrowLeft size={15} aria-hidden="true" />
                         {lang === 'ko' ? '프로젝트 목록' : 'Projects'}
                     </button>
 
                     <h1 className="project-detail-title">{project.title[lang]}</h1>
                     <p className="project-detail-copy">{project.description[lang]}</p>
 
-                    {(project.period || project.team || project.role) && <div className="project-meta-grid">
+                    <dl className="project-meta-grid">
                         {project.period && (
-                        <div>
-                            <span>{lang === 'ko' ? '기간' : 'Period'}</span>
-                            <strong>{project.period}</strong>
-                        </div>
+                            <div>
+                                <dt>{lang === 'ko' ? '기간' : 'Period'}</dt>
+                                <dd>{project.period}</dd>
+                            </div>
                         )}
                         {project.team && (
-                        <div>
-                            <span>{lang === 'ko' ? '팀' : 'Team'}</span>
-                            <strong>{project.team[lang]}</strong>
-                        </div>
+                            <div>
+                                <dt>{lang === 'ko' ? '팀' : 'Team'}</dt>
+                                <dd>{project.team[lang]}</dd>
+                            </div>
                         )}
                         {project.role && (
-                        <div>
-                            <span>{lang === 'ko' ? '역할' : 'Role'}</span>
-                            <strong>{project.role[lang]}</strong>
-                        </div>
+                            <div>
+                                <dt>{lang === 'ko' ? '역할' : 'Role'}</dt>
+                                <dd>{project.role[lang]}</dd>
+                            </div>
                         )}
-                    </div>}
+                        <div>
+                            <dt>{lang === 'ko' ? '기술' : 'Stack'}</dt>
+                            <dd>{project.tags.join(' · ')}</dd>
+                        </div>
+                    </dl>
 
                     {(project.github || project.youtube) && (
                         <div className="project-external-links" aria-label={lang === 'ko' ? '프로젝트 외부 링크' : 'Project links'}>
                             {project.github && (
-                                <a
-                                    href={project.github}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="GitHub"
-                                    title="GitHub"
-                                >
-                                    <Github size={19} aria-hidden="true" />
+                                <a href={project.github} target="_blank" rel="noopener noreferrer">
+                                    <Github size={16} aria-hidden="true" />
+                                    GitHub
                                 </a>
                             )}
                             {project.youtube && (
-                                <a
-                                    href={project.youtube}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label="YouTube"
-                                    title="YouTube"
-                                >
-                                    <Youtube size={20} aria-hidden="true" />
+                                <a href={project.youtube} target="_blank" rel="noopener noreferrer">
+                                    <Youtube size={17} aria-hidden="true" />
+                                    YouTube
                                 </a>
                             )}
                         </div>
                     )}
-
-                    <div className="project-keyword-row" aria-label="Project keywords">
-                        {project.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                        ))}
-                    </div>
                 </div>
-            </section>
+            </header>
 
             <div className="project-detail-layout">
                 {tocItems.length > 0 && (
