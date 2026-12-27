@@ -20,21 +20,10 @@ const normalizeHeading = (text) => text
     .replace(/\s+/g, '')
     .replace(/[^\p{L}\p{N}]+/gu, '')
 
-const shouldHideProject1Heading = (heading, allHeadings, project) => {
-    if (project?.slug !== 'dynamic-eqs') return false
-
-    const text = normalizeHeading(heading.textContent || '')
-    const tagName = heading.tagName.toLowerCase()
-    const previousHeadings = allHeadings.slice(0, allHeadings.indexOf(heading))
-    const currentSection = [...previousHeadings]
-        .reverse()
-        .find((item) => ['h2', 'h3'].includes(item.tagName.toLowerCase()))
-    const currentSectionText = normalizeHeading(currentSection?.textContent || '')
-
-    const hiddenExact = new Set([
-        'strike',
-        'vanguard',
-        'support',
+// In Dynamic EQS the Markdown uses the same heading depth for each problem
+// and its cause, goal, solution and result. Mirror the outline in the article.
+const normalizeEqsHeadings = (fragment) => {
+    const details = new Set([
         '팀보상믹싱teamrewardmixingmappocooperativesignal',
         'teamrewardmixingmappocooperativesignal',
         'ue5python보상파이프라인rewardpipeline',
@@ -45,34 +34,20 @@ const shouldHideProject1Heading = (heading, allHeadings, project) => {
         'summary',
     ])
 
-    if (hiddenExact.has(text)) return true
-    if (text.startsWith('1단계') || text.startsWith('step1')) return true
-    if (text.startsWith('2단계') || text.startsWith('step2')) return true
+    let section = ''
+    for (const heading of fragment.querySelectorAll('h2, h3')) {
+        const text = normalizeHeading(heading.textContent)
+        if (heading.tagName === 'H2') {
+            section = text
+            continue
+        }
 
-    const isSubheading = tagName === 'h4'
-    const isKeyFeatures = currentSectionText.includes('주요기능') || currentSectionText.includes('keyfeatures')
-    const isProblemSolving = currentSectionText.includes('기술적난제') || currentSectionText.includes('problemsolving')
-
-    if (isSubheading && isKeyFeatures) {
-        return !text.startsWith('1dynamiceqs')
-            && !text.startsWith('2mappo')
-            && !text.startsWith('3aws')
+        const featureDetail = /주요기능|keyfeatures/.test(section) && !/^\d/.test(text)
+        const problemDetail = /기술적난제|problemsolving/.test(section) && !/^problem\d/.test(text)
+        if (featureDetail || problemDetail || details.has(text) || /^(?:[12]단계|step[12])/.test(text)) {
+            replaceElementTag(heading, 'h4')
+        }
     }
-
-    if (isSubheading && isProblemSolving) {
-        return !text.startsWith('problem1')
-            && !text.startsWith('problem2')
-            && !text.startsWith('problem3')
-    }
-
-    return false
-}
-
-const getTocHeadings = (root, project) => {
-    const allHeadings = Array.from(root?.querySelectorAll('h2, h3, h4') || [])
-        .filter((heading) => heading.textContent.trim().length > 0)
-
-    return allHeadings.filter((heading) => !shouldHideProject1Heading(heading, allHeadings, project))
 }
 
 const getAnchorOffset = () => {
@@ -285,19 +260,22 @@ const replaceElementTag = (element, tagName) => {
 }
 
 const normalizeLegacyProjectContent = (fragment) => {
-    const hasLegacySectionHeadings = fragment.querySelector('h2')
-
-    if (hasLegacySectionHeadings) {
-        const headingMap = {
-            H4: 'h5',
-            H3: 'h4',
-            H2: 'h3',
-        }
-
-        fragment.querySelectorAll('h4, h3, h2').forEach((heading) => {
-            replaceElementTag(heading, headingMap[heading.tagName])
-        })
+    // Legacy articles start at h3. Some keep a leading h3 overview before
+    // switching to h2. Promote only the headings before the first h2.
+    for (const heading of fragment.querySelectorAll('h2, h3, h4, h5')) {
+        if (heading.tagName === 'H2') break
+        replaceElementTag(heading, `h${Number(heading.tagName[1]) - 1}`)
     }
+
+    fragment.querySelectorAll('h2').forEach((heading) => {
+        const label = heading.textContent.match(/\s+\([A-Za-z][^()]*\)$/)
+        if (!label || heading.childElementCount || !/[가-힣]/.test(heading.textContent)) return
+        const translation = document.createElement('span')
+        translation.className = 'project-heading-translation'
+        translation.textContent = label[0]
+        heading.textContent = heading.textContent.slice(0, label.index)
+        heading.appendChild(translation)
+    })
 
     fragment.querySelectorAll('hr').forEach((divider) => {
         divider.classList.add('project-divider')
@@ -353,13 +331,14 @@ const normalizeLegacyProjectContent = (fragment) => {
     })
 }
 
-const highlightProjectContent = (content) => {
+const highlightProjectContent = (content, slug) => {
     if (!content || typeof document === 'undefined') return content
 
     const template = document.createElement('template')
     template.innerHTML = marked.parse(content, { gfm: true })
 
     normalizeLegacyProjectContent(template.content)
+    if (slug === 'dynamic-eqs') normalizeEqsHeadings(template.content)
 
     template.content.querySelectorAll('.project-code-block code').forEach((codeElement) => {
         const source = codeElement.textContent
@@ -375,15 +354,15 @@ const highlightProjectContent = (content) => {
 
 function ProjectDetail({ project, lang, navigate }) {
     const contentRef = useRef(null)
-    const detailSectionRef = useRef(null)
     const tocRef = useRef(null)
     const scrollCorrectionTimersRef = useRef([])
+    const [tocOpen, setTocOpen] = useState(false)
     const [tocItems, setTocItems] = useState([])
     const [activeId, setActiveId] = useState('')
     const [lightboxImage, setLightboxImage] = useState(null)
     // Keep media elements and their playback position when the active heading changes.
     const projectArticle = useMemo(() => {
-        const html = highlightProjectContent(project?.content?.[lang])
+        const html = highlightProjectContent(project?.content?.[lang], project?.slug)
         return html ? <article className="project-content" dangerouslySetInnerHTML={{ __html: html }} /> : null
     }, [project, lang])
 
@@ -392,7 +371,8 @@ function ProjectDetail({ project, lang, navigate }) {
         if (!project || !root) return
 
         const usedIds = new Set()
-        const headings = getTocHeadings(root, project)
+        const headings = Array.from(root.querySelectorAll('h2, h3'))
+            .filter((heading) => heading.textContent.trim())
 
         const nextItems = headings.map((heading, index) => {
             let id = heading.id || createHeadingId(heading.textContent, index)
@@ -407,13 +387,10 @@ function ProjectDetail({ project, lang, navigate }) {
             heading.dataset.tocId = id
             usedIds.add(id)
 
-            const headingLevel = Number(heading.tagName.replace('H', ''))
-
             return {
                 id,
-                index,
                 text: heading.textContent.trim(),
-                level: headingLevel >= 4 ? 2 : 1,
+                level: heading.tagName === 'H2' ? 1 : 2,
             }
         })
 
@@ -423,11 +400,9 @@ function ProjectDetail({ project, lang, navigate }) {
         if (nextItems.length === 0) return
 
         const updateActiveHeading = () => {
-            const currentHeadings = getTocHeadings(root, project)
             const activationOffset = getAnchorOffset() + 28
-            const current = nextItems.reduce((active, item) => {
-                const heading = currentHeadings[item.index]
-                if (!heading) return active
+            const current = nextItems.reduce((active, item, index) => {
+                const heading = headings[index]
                 return heading.getBoundingClientRect().top <= activationOffset ? item.id : active
             }, nextItems[0].id)
 
@@ -455,32 +430,16 @@ function ProjectDetail({ project, lang, navigate }) {
     }, [project, lang, tocItems.length])
 
     useEffect(() => {
-        const section = detailSectionRef.current
         const toc = tocRef.current
-        if (!section || !toc || tocItems.length === 0) return
+        const active = toc?.querySelector('[aria-current="location"]')
+        if (!active || !toc.clientHeight) return
 
-        let currentY = section.offsetTop + 96
-        let frameId = 0
-
-        const animateToc = () => {
-            const sectionTop = section.offsetTop
-            const sectionBottom = sectionTop + section.offsetHeight
-            const tocHeight = toc.offsetHeight
-            const viewportTarget = window.scrollY + window.innerHeight * 0.2
-            const minY = sectionTop + 96
-            const maxY = Math.max(minY, sectionBottom - tocHeight - 96)
-            const targetY = Math.min(Math.max(viewportTarget, minY), maxY)
-
-            currentY += (targetY - currentY) * 0.14
-            toc.style.transform = `translate3d(0, ${currentY}px, 0)`
-            frameId = window.requestAnimationFrame(animateToc)
+        const top = active.offsetTop
+        const bottom = top + active.offsetHeight
+        if (top < toc.scrollTop || bottom > toc.scrollTop + toc.clientHeight) {
+            toc.scrollTop = top - (toc.clientHeight - active.offsetHeight) / 2
         }
-
-        toc.style.transform = `translate3d(0, ${currentY}px, 0)`
-        frameId = window.requestAnimationFrame(animateToc)
-
-        return () => window.cancelAnimationFrame(frameId)
-    }, [tocItems.length, project, lang])
+    }, [activeId, tocOpen])
 
     useEffect(() => () => {
         scrollCorrectionTimersRef.current.forEach((timerId) => window.clearTimeout(timerId))
@@ -537,11 +496,12 @@ function ProjectDetail({ project, lang, navigate }) {
 
     const scrollToHeading = (event, id) => {
         event.preventDefault()
-        const item = tocItems.find((tocItem) => tocItem.id === id)
-        const heading = item ? getTocHeadings(contentRef.current, project)[item.index] : null
+        const heading = document.getElementById(id)
         if (!heading) return
 
-        scrollToHeadingElement(heading)
+        setTocOpen(false)
+        // Measure after the mobile outline collapses.
+        window.requestAnimationFrame(() => scrollToHeadingElement(heading))
         window.history.replaceState({}, '', `${window.location.pathname}#${id}`)
         setActiveId(id)
     }
@@ -585,10 +545,10 @@ function ProjectDetail({ project, lang, navigate }) {
     }
 
     return (
-        <main className="project-detail-page page-offset">
+        <main className="project-detail-page">
             <section
                 className="project-detail-hero"
-                style={{ backgroundImage: `linear-gradient(rgba(8,10,14,0.62), rgba(8,10,14,0.82)), url(${project.heroImage || project.gif || project.image})` }}
+                style={{ backgroundImage: `linear-gradient(105deg, rgba(8,14,26,0.94), rgba(8,14,26,0.64)), url(${project.heroImage || project.gif || project.image})` }}
             >
                 <div className="container-max">
                     <button className="back-button light" onClick={() => navigate(lang === 'ko' ? '/ko#projects' : '/#projects')}>
@@ -596,7 +556,6 @@ function ProjectDetail({ project, lang, navigate }) {
                         {lang === 'ko' ? '프로젝트 목록' : 'Projects'}
                     </button>
 
-                    <p className="page-eyebrow">Project Detail</p>
                     <h1 className="project-detail-title">{project.title[lang]}</h1>
                     <p className="project-detail-copy">{project.description[lang]}</p>
 
@@ -656,48 +615,57 @@ function ProjectDetail({ project, lang, navigate }) {
                 </div>
             </section>
 
-            <section className="section-padding" ref={detailSectionRef}>
-                <div className="container-max project-detail-layout" ref={contentRef}>
-                    <div className="project-detail-main" onClick={handleMediaClick}>
-                        <div className="detail-media">
-                            <figure>
-                                <img src={project.detailImage || project.gif || project.image} alt={project.detailAlt?.[lang] || project.title[lang]} />
-                                {project.detailCaption && <figcaption>{project.detailCaption[lang]}</figcaption>}
-                            </figure>
-                        </div>
-
-                        <h2 className="section-title small">{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
-                        <ul className="feature-list">
-                            {project.highlights[lang].map((item) => (
-                                <li key={item}>{item}</li>
-                            ))}
-                        </ul>
-
-                        {projectArticle}
-                    </div>
-                </div>
-            </section>
-
-            {tocItems.length > 0 && (
-                <aside ref={tocRef} className="project-toc-sidebar" aria-label={lang === 'ko' ? '목차' : 'Table of contents'}>
-                    <nav className="project-toc-wrapper">
-                        <ul className="project-toc-list">
+            <div className="project-detail-layout">
+                {tocItems.length > 0 && (
+                    <nav className="project-toc-sidebar" aria-label={lang === 'ko' ? '목차' : 'Table of contents'}>
+                        <p className="project-toc-title">{lang === 'ko' ? '목차' : 'Contents'}</p>
+                        <button
+                            type="button"
+                            className="project-toc-toggle"
+                            aria-expanded={tocOpen}
+                            aria-controls="project-outline"
+                            onClick={() => setTocOpen(!tocOpen)}
+                        >
+                            {lang === 'ko' ? '목차' : 'Contents'}
+                            <span aria-hidden="true">{tocOpen ? '−' : '+'}</span>
+                        </button>
+                        <ul ref={tocRef} id="project-outline" className="project-toc-list">
                             {tocItems.map((item) => (
-                                <li key={item.id} className="project-toc-item">
+                                <li key={item.id}>
                                     <a
                                         href={`#${item.id}`}
-                                        className={`project-toc-link project-toc-level-${Math.min(item.level, 5)}${activeId === item.id ? ' active' : ''}`}
+                                        className={`project-toc-link project-toc-level-${item.level}`}
+                                        aria-current={activeId === item.id ? 'location' : undefined}
                                         onClick={(event) => scrollToHeading(event, item.id)}
                                     >
-                                        <span className="project-toc-indicator" />
-                                        <span className="project-toc-text">{item.text}</span>
+                                        {item.text}
                                     </a>
                                 </li>
                             ))}
                         </ul>
                     </nav>
-                </aside>
-            )}
+                )}
+
+                <div className="project-detail-main" ref={contentRef} onClick={handleMediaClick}>
+                    <section className="project-highlights">
+                        <h2>{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
+                        <ul>
+                            {project.highlights[lang].map((item) => (
+                                <li key={item}>{item}</li>
+                            ))}
+                        </ul>
+                    </section>
+
+                    <div className="detail-media">
+                        <figure>
+                            <img src={project.detailImage || project.gif || project.image} alt={project.detailAlt?.[lang] || project.title[lang]} />
+                            {project.detailCaption && <figcaption>{project.detailCaption[lang]}</figcaption>}
+                        </figure>
+                    </div>
+
+                    {projectArticle}
+                </div>
+            </div>
             <ImageLightbox image={lightboxImage} onClose={() => setLightboxImage(null)} />
         </main>
     )
