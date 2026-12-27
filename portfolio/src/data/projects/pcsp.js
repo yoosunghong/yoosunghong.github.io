@@ -25,7 +25,7 @@ const pcsp = {
         "en": "Research design, RL pipeline, UE5 integration, and performance optimization"
     },
     "tags": [
-        "Unreal Engine 5.8",
+        "Unreal Engine 5.9",
         "Reinforcement Learning",
         "PPO",
         "Mass Entity",

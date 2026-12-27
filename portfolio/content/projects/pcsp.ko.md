@@ -2,11 +2,13 @@
 
 ### 개요 (Overview)
 
-**PCSP(Persona-Conditioned Shared Policy)** 는 텍스트로 작성한 NPC 페르소나와 현재 게임 상태를 입력받아, 하나의 공유 강화학습 정책이 각 NPC의 다음 행동을 선택하는 대규모 시뮬레이션 프로젝트입니다. Python의 Mini-Inzoi 환경에서 Actor-Critic 정책을 학습하고 Actor를 ONNX로 내보낸 뒤, Unreal Engine 5.8에서 행동을 목적지 선택, 이동, 예약, 상호작용으로 연결했습니다. 대규모 실행 단계에서는 NPC별 `Character`, `AIController`, `Behavior Tree` 비용을 그대로 늘리는 대신 Mass Entity, 인스턴싱, 프레임 예산, 비동기 동적 배치를 사용했습니다.
+**PCSP(Persona-Conditioned Shared Policy)** 는 텍스트로 작성한 NPC 페르소나와 현재 게임 상태를 입력받아, 하나의 공유 강화학습 정책이 각 NPC의 다음 행동을 선택하는 대규모 시뮬레이션 프로젝트입니다. Python의 Mini-Inzoi 환경에서 Actor-Critic 정책을 학습하고 Actor를 ONNX로 내보낸 뒤, Unreal Engine 5.9에서 행동을 목적지 선택, 이동, 예약, 상호작용으로 연결했습니다. 대규모 실행 단계에서는 NPC별 `Character`, `AIController`, `Behavior Tree` 비용을 그대로 늘리는 대신 Mass Entity, 인스턴싱, 프레임 예산, 비동기 동적 배치를 사용했습니다.
 
 핵심은 “1,024개의 모델”이 아니라 **하나의 정책 파라미터를 1,024 NPC가 공유하면서 관측, 페르소나, 욕구, 현재 의도와 실행 상태는 개별적으로 유지**하는 데 있습니다. 이 구조는 콘텐츠 확장과 실행 확장을 분리해 다룹니다. 페르소나를 추가할 때마다 별도 모델이나 성격별 분기 트리를 만들지 않되, 공유 모델 바깥에 남는 관측 생성, 이동, 상호작용, 애니메이션과 렌더링 비용은 별도의 시스템 문제로 측정했습니다.
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig1_mainview.png" alt="1,024 NPC가 동작하는 PCSP 도시 시뮬레이션 메인 화면" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 1. 1,024개의 Mass NPC, 자연어 페르소나, 현재 행동과 집단 행동 분포를 함께 표시한 PCSP 메인 화면</figcaption></figure>
+
+<figure class="project-media"><video controls muted playsinline preload="none" width="1280" height="720" aria-label="1,024명이 사는 도시 데모 영상" poster="/images/pcsp/demo_poster.webp" src="/videos/pcsp/main.mp4"><a href="/videos/pcsp/main.mp4">1,024명이 사는 도시 데모 영상</a></video><figcaption>40초 데모. 주민 선택, 두 주민 비교, 상세 정보, 시간대와 날씨 변화, 3인칭 산책 순서입니다. 프레임을 하나씩 렌더링해 만든 영상이므로 실시간 성능을 보여주지는 않습니다.</figcaption></figure>
 
 * * *
 
@@ -14,7 +16,7 @@
 
 | Category | Technologies |
 | --- | --- |
-| **Game / Runtime** | Unreal Engine 5.8, C++, Mass Entity, Mass Processor, NNE, ONNX |
+| **Game / Runtime** | Unreal Engine 5.9, C++, Mass Entity, Mass Processor, NNE, ONNX |
 | **Learning** | Python, PyTorch, PPO, GAE, FiLM, GRU, InfoNCE |
 | **Persona** | Frozen Qwen3 1,024D embedding, learned rank-16 projection, 64D conditioning |
 | **Execution** | Actor-Critic export, semantic action mapping, affordance zone, slot reservation |
@@ -124,7 +126,7 @@ PPO를 사용했지만 다른 RL 알고리즘보다 이 문제에서 항상 우�
 
 환경 보상만 높아져도 행동이 어떤 페르소나에서 생성됐는지 구분되지 않을 수 있습니다. PCSP는 생활 목표와 성향 적합성을 환경 보상으로 정의하는 동시에, 궤적-페르소나 정렬과 정책 분화를 학습 목적에서 별도로 다뤘습니다.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig6_persona_comparison.png" alt="환경 보상과 페르소나 일관성을 분리한 학습 목표" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 6. 생활 목표 보상만으로 부족한 페르소나 추적 가능성을 보조 손실로 분리</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig6_persona_comparison.png" alt="성격이 다른 세 주민이 160초 동안 이동한 경로" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 6. 같은 정책을 쓰는 1,024명 중 성격이 다른 세 명을 골라 표시한 160초 경로. 이런 차이가 페르소나로 추적되도록 보조 손실을 따로 둔다</figcaption></figure>
 
 ### 5.1 환경 보상
 
@@ -228,24 +230,28 @@ v3-large에서 정책 logits나 학습된 궤적 인코더를 쓰지 않는 독�
 
 정책 자체보다 개별 Actor, 경로 요청, 애니메이션과 렌더 프록시가 먼저 병목이 되었습니다. 과거 Actor 기준선에서는 NPC 64 / 96 / 128명에서 이동 실패율이 각각 0.2% / 4.7% / 44.9%까지 증가했습니다. 당시 ONNX 호출은 약 0.13-0.20 ms였지만 동시 경로 요청이 실행 신뢰성을 저해했습니다.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig8_npcincerasing.png" alt="Mass NPC 증가에 따른 프레임 비용, 정책 서비스 시간, 도착 처리량" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 8. NPC 수가 증가해도 의사결정 1회당 정책 서비스 시간과 NPC당 도착 처리량이 유지되는지 분리 측정</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig8_npcincerasing.png" alt="Mass NPC 증가에 따른 프레임 비용, 정책 서비스 시간, 도착 처리량" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 8. NPC 수에 따른 프레임 시간, 결정당 정책 시간, NPC당 도착 횟수. 1,024명에서는 NPC당 도착 횟수가 줄어든다</figcaption></figure>
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig9_actor_mass_comparison.png" alt="Actor와 Mass 실행 구조의 프레임 비용 비교" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 9. 과거 Actor + PCSP와 Mass + PCSP의 진단 프레임 비용 비교</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig9_actor_mass_comparison.png" alt="Actor와 Mass 실행 구조의 프레임 비용 비교" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 9. UE 5.9에서 잰 Actor와 Mass의 프레임 시간. 보라색은 이웃 탐색을 고친 뒤의 Actor</figcaption></figure>
 
 Mass 경로에서는 페르소나 ID, 욕구, 의도, transform, 목적지와 제한된 이력을 Fragment로 관리하고 Processor가 묶어서 처리합니다. 의사결정 cohort와 프레임별 예산으로 추론 요청을 분산하고, Zone capacity와 실제 interaction slot 예약을 연결했습니다.
 
-### 확정 All-Mass 스케일링 결과
+### All-Mass 스케일링 결과 (UE 5.9)
 
-| Mass NPC | Frame mean (ms) | Window p95 집계 (ms) | Mass 도착/NPC/분 |
+| Mass NPC | 평균 프레임 (ms) | 전체 프레임 p95 (ms) | 도착/NPC/분 |
 | ---: | ---: | ---: | ---: |
-| 128 | 26.21 ± 0.07 | 29.16 ± 0.24 | 4.66 ± 0.11 |
-| 256 | 26.53 ± 0.15 | 29.68 ± 0.34 | 4.63 ± 0.09 |
-| 512 | 27.23 ± 0.07 | 31.02 ± 0.02 | 4.61 ± 0.09 |
-| 1,024 | 28.42 ± 0.17 | 34.14 ± 0.11 | 4.76 ± 0.06 |
+| 128 | 5.12 ± 0.03 | 6.50 ± 0.01 | 10.50 ± 0.05 |
+| 256 | 5.88 ± 0.02 | 7.75 ± 0.03 | 9.87 ± 0.11 |
+| 512 | 7.44 ± 0.04 | 10.93 ± 0.05 | 7.26 ± 0.16 |
+| 1,024 | 15.21 ± 0.14 | 22.30 ± 0.16 | 4.03 ± 0.07 |
 
-측정은 2026-09-02, UE 5.8 visible standalone 800x450, 정적 Manny LOD1 HISM과 Zone 수준 이동 조건에서 수행했습니다. 각 NPC 수마다 seed 0/1/2, 총 12개 실행을 사용했고 60초 중 초기 5초를 제외했습니다. 128명에서 1,024명으로 8배 증가할 때 평균 프레임 비용은 2.21 ms 증가했고 NPC당 도착 처리량은 약 4.6-4.8회/분을 유지했습니다.
+2026-12-27에 800x450 창에서 측정했습니다. NPC 수마다 seed 0/1/2로 60초씩 실행하고 초기 5초를 제외했습니다. 1,024명의 평균 15.21 ms는 약 66 FPS에 해당하지만, p95가 22.30 ms이므로 모든 프레임이 60 FPS를 넘는 것은 아닙니다.
 
-28.42 ms는 평균 약 35.2 FPS에 해당하지만 60 FPS 달성이나 모든 프레임의 30 FPS 이상을 보장하지 않습니다. 또한 Fig 9의 최대 4.96배는 서로 다른 실행 표현과 이동 조건을 포함한 진단 비교이므로 순수한 BT 제거 효과로 해석하지 않았습니다.
+**NPC당 도착 횟수는 유지되지 않았습니다.** 128명에서는 분당 10.5회였지만 1,024명에서는 4.0회로 줄었습니다. 프레임 시간만 보면 놓치는 변화이므로 함께 기록했고, 원인은 아직 분석하지 않았습니다.
+
+이전 UE 5.8 측정(2026-09-02)에서는 1,024명이 평균 28.42 ms, 분당 도착 4.76회였습니다. 그 뒤 코드와 캐릭터 표현 방식이 바뀌었고 당시 하드웨어 기록도 없어서, 두 결과의 차이를 엔진 업그레이드 효과로 볼 수 없습니다.
+
+Fig 9에서 1,024명의 Actor는 Mass보다 24.4배 느렸고, 11절의 이웃 탐색을 고친 뒤에는 10.8배로 줄었습니다. 이동과 애니메이션 방식도 다르므로 Behavior Tree만 제거한 효과는 아닙니다.
 
 * * *
 
@@ -255,7 +261,7 @@ NPC마다 SkeletalMesh, AnimBP와 렌더 프록시를 생성하면 시뮬레이�
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig10_rendering-optimization-comparison.png" alt="Skeletal 표현과 인스턴싱 렌더 파이프라인 비교" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 10. Per-NPC skeletal, shared leader pose, Manny 인스턴싱을 비교해 선택한 VAT + ISM 파이프라인</figcaption></figure>
 
-진단 smoke에서 Per-NPC skeletal 234.14 ms 대비 Manny LOD1 instanced가 114.54 ms로 **51.1% 낮았습니다**. 다만 이는 특정 진단 장면의 평균 프레임 비용이며 현재 도시 전체의 일반적인 GPU 개선율은 아닙니다. 포즈 계산을 공유하는 것과 렌더 객체를 공유하는 것은 다른 최적화입니다.
+진단 smoke에서 Per-NPC skeletal 234.14 ms 대비 Manny LOD1 instanced가 114.54 ms로 **51.1% 낮았습니다**. 다만 이는 특정 진단 장면의 평균 프레임 비용이며 현재 도시 전체의 일반적인 GPU 개선율은 아닙니다. 현재 도시에서는 Manny 대신 새 시민 캐릭터를 쓰며, 카메라에 가까운 18명만 뼈대 애니메이션으로, 나머지 1,006명은 인스턴스로 그립니다. 포즈 계산을 공유하는 것과 렌더 객체를 공유하는 것은 다른 최적화입니다.
 
 * * *
 
@@ -265,18 +271,39 @@ NPC마다 SkeletalMesh, AnimBP와 렌더 프록시를 생성하면 시뮬레이�
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig11_cylinder.png" alt="Cylinder 객체 Unreal Insights 캡처" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 11. 단순 cylinder 인스턴스의 BasePass 측정: 약 13.20 ms</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig12_manny.png" alt="Manny 객체 Unreal Insights 캡처" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 12. Manny LOD1 인스턴스의 BasePass 측정: 약 32.73 ms</figcaption></figure></div>
 
-Manny 적용으로 whole-frame 비용은 더미 메시 대비 약 2.70 ms 증가했습니다. 이 비교를 통해 CPU 애니메이션 제거만으로 충분하지 않으며 vertex 수, material, shadow, draw submission과 VRAM을 포함한 GPU 검증이 별도로 필요하다는 점을 확인했습니다. 큰 텍스처 24개는 최대 2,048로 제한했지만 애니메이션 데이터 텍스처에는 동일한 축소를 적용하지 않았습니다.
+Manny 적용으로 whole-frame 비용은 더미 메시 대비 약 2.70 ms 증가했습니다. 이 비교를 통해 CPU 애니메이션 제거만으로 충분하지 않으며 vertex 수, material, shadow, draw submission과 VRAM을 포함한 GPU 검증이 별도로 필요하다는 점을 확인했습니다. 이 비교는 이전 도시와 Manny 캐릭터로 진행한 UE 5.8 실험입니다.
 
 * * *
 
-## 11. 정책 추론 비동기화와 Game Thread 경계
+## 11. 병목 제거와 행동 검증
+
+### Unreal Insights로 찾은 병목
+
+Actor 1,024명의 517 ms 프레임 하나에서 378.5 ms(73%)를 `PCSP_Spatial_SocialRefresh_Legacy` 하나가 썼습니다. 모든 NPC가 이웃을 세려고 월드의 전체 액터를 훑는 함수였습니다. 정책 추론은 병목이 아니었습니다.
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig13a_insights_actor.png" alt="Actor 1,024명 프레임의 Unreal Insights 캡처" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13a. Actor 1,024명, 517 ms 프레임. 전체 액터 탐색이 378.5 ms를 차지</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig13b_insights_mass.png" alt="Mass 1,024명 프레임의 Unreal Insights 캡처" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13b. Mass 1,024명, 16.7 ms 프레임. 추적 자체의 비용이 있어 벤치마크 수치와는 다름</figcaption></figure></div>
+
+### 빨라졌지만 행동이 달라진 최적화
+
+이웃 탐색을 worker의 공간 격자로 옮기자 프레임 시간은 절반 아래로 줄었습니다. 기본값으로 켜기 전에, 결정마다 기존 방식의 입력도 함께 기록해 같은 정책과 같은 난수로 행동을 비교했습니다. **128명에서 행동의 19.2%가 달라졌습니다.** 격자가 주변 3x3칸만 찾아서, 한산한 곳의 NPC가 이웃 정보를 잃고 있었습니다.
+
+주변 칸만으로 결과를 확정할 수 없으면 전체에서 찾도록 고치고, 전체 탐색과 결과가 같은지 확인하는 자동 테스트를 추가했습니다.
+
+| Actor 수 | 행동 변화, 수정 전 | 행동 변화, 수정 후 | 기존 방식 자체의 지연 오차 |
+| ---: | ---: | ---: | ---: |
+| 128 | 19.2% | 0.4% | 0.4% |
+| 512 | 4.9% | 1.0% | 1.0% |
+| 1,024 | 3.6% | 0.9% | 0.7% |
+
+수정한 뒤에도 1,024명의 평균 프레임 시간은 **370.7 ms에서 164.1 ms**로 줄었고, 현재는 이 방식이 기본값입니다. 전체 행동 비율에서 차이는 발견되지 않았지만 seed가 3개뿐이라 완전히 같다고 증명한 것은 아닙니다.
+
+### 정책 추론 비동기화
 
 UObject를 worker에서 직접 접근하지 않고, Game Thread에서 stable ID와 관측·페르소나를 POD 스냅샷으로 복사합니다. worker는 전용 NNE model instance로 최대 32개 입력을 동적 배치하고, 완료 결과는 다음 Game Thread 단계에서 stable ID를 통해 커밋합니다. Game Thread는 future를 기다리지 않습니다.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig13_multithread_optimization.png" alt="공간 질의와 ONNX 추론을 worker로 이동한 멀티스레딩 결과" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13. POD snapshot, 동적 배치, non-blocking commit으로 제한된 작업만 Game Thread 밖으로 이동</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig13_multithread_optimization.png" alt="공간 질의와 ONNX 추론을 worker로 이동한 멀티스레딩 결과" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13. 이웃 탐색 개선에 따른 프레임 시간, 수정 전후의 행동 변화, worker 추론에 따른 Game Thread 비용</figcaption></figure>
 
-- 128 Actor, 30초 x 3 seed의 snapshot + uniform grid pilot에서 대상 공간 탐색 GT 비용: **637.85 -> 85.90 ms/30초**, 약 86.4% 감소
-- 16 Actor + 1,008 Mass pilot의 ONNX 관련 GT 비용: **1.142 -> 0.045 ms/frame**, 약 96.1% 감소
+- UE 5.8, 16 Actor + 1,008 Mass pilot의 ONNX 관련 GT 비용: **1.142 -> 0.045 ms/frame**, 약 96.1% 감소
 - 별도 worker 추론 비용: 약 0.978 ms/frame
 - 같은 pilot의 결정 처리량 -0.6%, 도착 처리량 -0.3%
 
@@ -288,15 +315,15 @@ UObject를 worker에서 직접 접근하지 않고, Game Thread에서 stable ID�
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig14_live-persona-source.png" alt="두 NPC의 페르소나와 최근 의사결정을 비교하는 HUD" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 14. 선택 NPC와 Pin 비교 NPC의 자연어 페르소나, 현재 행동, 목적지와 최근 의사결정 기록</figcaption></figure>
 
-HUD는 stable entity를 선택해 Persona ID, 이름, 직업, 나이와 성격 문장을 표시합니다. `NOW`에는 현재 semantic action, 이동/상호작용 상태, 목적지와 남은 거리를 연결하고, recent history에는 시간순 결정 샘플을 보존합니다. Pin 기능은 다른 NPC의 과거 시점 스냅샷을 고정해 같은 화면에서 비교합니다.
+HUD에서 주민을 선택하면 번호, 페르소나 ID, 직업, 나이와 성격 문장이 표시됩니다. 현재 행동 아래에는 이동 상태, 목적지와 남은 거리가 나오고, `Sampled decisions`에는 최근 결정이 시간순으로 쌓입니다. Pin을 누르면 그 순간의 기록이 고정되어 다른 주민과 나란히 비교할 수 있습니다.
 
-Fig 14의 선택 NPC는 `SocializeInitiate` 뒤에 `HygieneQuick`을 선택했고, 비교 NPC에는 `RestAlone` 반복이 기록되어 있습니다. 이는 서로 다른 결정 이력을 표시하는 실제 사례지만, 두 NPC의 욕구, 위치와 시점도 다르므로 한 장만으로 차이의 원인이 페르소나라고 단정하지 않습니다. 인과 효과는 같은 관측에서 페르소나 벡터만 바꾸는 고정 입력 비교와 통제된 rollout으로 별도 평가해야 합니다.
+Fig 14에서 혼자 있는 시간을 즐기는 1014번 주민은 `RestAlone`을 8번 연속 선택했습니다. 고정한 673번 주민은 `DeepStudy`, `SocializeInitiate`, `RestAlone`, `HygieneQuick`을 오갔습니다. 이는 서로 다른 결정 이력을 표시하는 실제 사례지만, 두 NPC의 욕구, 위치와 시점도 다르므로 한 장만으로 차이의 원인이 페르소나라고 단정하지 않습니다. 인과 효과는 같은 관측에서 페르소나 벡터만 바꾸는 고정 입력 비교와 통제된 rollout으로 별도 평가해야 합니다.
 
 * * *
 
 ## 13. 재현 가능한 런타임 성능 검증 도구
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig15_live-performance-source.png" alt="FPS, CPU, 정책 지연과 처리량을 비교하는 런타임 도구" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 15. Persona effect, 실행 구조, 추론 방식의 세 축을 분리하는 런타임 성능 패널</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig15_live-performance-source.png" alt="FPS, CPU, 정책 지연과 처리량을 비교하는 런타임 도구" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 15. Persona effect, 실행 구조, 추론 방식의 세 축을 분리하는 런타임 성능 패널. 화면의 수치는 다른 프로그램이 실행 중일 때 한 번 잰 데모 값</figcaption></figure>
 
 성능 비교는 `Fresh World -> Warm-up -> Record -> Validate` 순서로 자동화했습니다.
 
@@ -348,9 +375,9 @@ Fig 14의 선택 NPC는 `SocializeInitiate` 뒤에 `HygieneQuick`을 선택했�
 
 ## 15. 1,024개 행동을 도시의 장소로 연결
 
-정책의 20개 연구 액션을 화면 속 행동으로 만들기 위해 도시를 16개 district, 118개 affordance zone, 1,704개 interaction slot으로 구성했습니다. Zone은 11개 행동 category의 목적지를 제공하고, slot은 위치, capacity, 예약 상태와 duration을 관리합니다.
+정책의 20개 연구 액션을 화면 속 행동으로 만들기 위해 도시를 16개 district, 118개 affordance zone, 1,704개 interaction slot으로 구성했습니다. Zone은 10개 행동 category의 목적지를 제공하고, slot은 위치, capacity, 예약 상태와 duration을 관리합니다.
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig17_dieselpunk-city-affordances.png" alt="도시의 affordance zone과 interaction slot" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 17. 16개 district에 배치한 행동 목적지와 interaction slot</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig18_live_npc_routes.png" alt="도시에서 이동하고 상호작용하는 NPC 경로" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 18. 정책 결정을 zone 선택, 이동, 예약과 도착 기록으로 연결한 live NPC routes</figcaption></figure></div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig17_city_affordances.png" alt="도시의 affordance zone과 interaction slot" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 17. 실행 중인 맵에서 읽은 구역 118개와 슬롯 1,704개의 위치</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig18_live_npc_routes.png" alt="도시에서 이동하고 상호작용하는 NPC 경로" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 18. 정책이 고른 목적지를 향해 이동하고 상호작용하는 주민들</figcaption></figure></div>
 
 Mass population은 district에 결정적으로 분산되고, 정책 출력은 affordance category를 거쳐 가능한 zone과 slot으로 연결됩니다. 논리 capacity뿐 아니라 실제 슬롯 예약을 사용해 여러 NPC가 같은 목적지를 선택했을 때의 경쟁과 완료 상태를 추적합니다.
 
@@ -361,7 +388,8 @@ Mass population은 district에 결정적으로 분산되고, 정책 출력은 af
 - 텍스트 페르소나를 64D 조건으로 변환해 하나의 공유 Actor가 33D 상태에서 20개 행동의 우선순위를 선택하도록 구현했습니다.
 - PPO, FiLM, InfoNCE 궤적 정렬과 KL 기반 정책 분화를 하나의 학습 파이프라인으로 구성했습니다.
 - 환경 보상, 내부 표현 정렬, 독립 행동 통계와 인간 파일럿을 분리해 평가했습니다.
-- UE5 Mass, affordance slot, 인스턴싱과 비동기 배치 추론을 결합해 특정 All-Mass 조건에서 1,024 NPC 스케일링을 확인했습니다.
+- UE5 Mass, affordance slot, 인스턴싱과 비동기 배치 추론을 결합해 UE 5.9 All-Mass 조건에서 1,024 NPC를 평균 15.2 ms로 실행했습니다.
+- Unreal Insights로 Actor 경로의 가장 큰 병목을 찾아 프레임 시간을 370.7 ms에서 164.1 ms로 줄였고, 그 과정에서 행동을 바꾸던 버그를 찾아 고쳤습니다.
 - 고정 조건, warm-up 제외, 다중 seed, CSV/JSON 추출을 포함한 재현 가능한 검증 도구를 구축했습니다.
 
 현재 결과는 “도시 데모가 1,024명에서 60 FPS로 검증됐다”거나 “96.1%만큼 전체 FPS가 향상됐다”는 뜻이 아닙니다. 또한 Python과 UE의 관측 의미 정합성, 새 도시 맵의 Shipping 성능, 장시간 행동 품질은 후속 검증 항목으로 남겨 두었습니다. PCSP의 핵심 성과는 모델 하나만 만든 것이 아니라, **학습된 의사결정을 실제 대규모 게임 월드에서 실행하고 그 주장 범위를 계측 가능한 단위로 분리한 것**입니다.

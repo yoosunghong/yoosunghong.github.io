@@ -2,11 +2,13 @@
 
 ### Overview
 
-**PCSP (Persona-Conditioned Shared Policy)** is a large-scale simulation in which one reinforcement-learning policy chooses each NPC's next action from a text persona and the current game state. I trained an Actor-Critic policy in the Python Mini-Inzoi environment, exported the Actor to ONNX, and connected its decisions to destination selection, movement, reservation, and interaction in Unreal Engine 5.8. At scale, the runtime replaces per-NPC `Character`, `AIController`, and `Behavior Tree` overhead with Mass Entity processing, instanced rendering, frame budgets, and asynchronous dynamic-batch inference.
+**PCSP (Persona-Conditioned Shared Policy)** is a large-scale simulation in which one reinforcement-learning policy chooses each NPC's next action from a text persona and the current game state. I trained an Actor-Critic policy in the Python Mini-Inzoi environment, exported the Actor to ONNX, and connected its decisions to destination selection, movement, reservation, and interaction in Unreal Engine 5.9. At scale, the runtime replaces per-NPC `Character`, `AIController`, and `Behavior Tree` overhead with Mass Entity processing, instanced rendering, frame budgets, and asynchronous dynamic-batch inference.
 
 The central idea is not to create 1,024 models. **All 1,024 NPCs share one set of policy parameters while retaining separate observations, personas, needs, intentions, and execution states.** The project therefore treats content scalability and execution scalability as related but distinct problems: sharing a model reduces per-persona authoring, while observation building, navigation, interaction, animation, and rendering still require explicit systems engineering and measurement.
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig1_mainview.png" alt="Main PCSP city simulation with 1,024 NPCs" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 1. PCSP main view showing 1,024 Mass NPCs, natural-language personas, current actions, and the population action distribution</figcaption></figure>
+
+<figure class="project-media"><video controls muted playsinline preload="none" width="1280" height="720" aria-label="Demo of the city with 1,024 residents" poster="/images/pcsp/demo_poster.webp" src="/videos/pcsp/main.mp4"><a href="/videos/pcsp/main.mp4">Demo of the city with 1,024 residents</a></video><figcaption>40-second demo: selecting a resident, comparing two residents, details, time and weather changes, then a third-person walk. Frames were rendered one by one, so the video does not show real-time performance.</figcaption></figure>
 
 * * *
 
@@ -14,7 +16,7 @@ The central idea is not to create 1,024 models. **All 1,024 NPCs share one set o
 
 | Category | Technologies |
 | --- | --- |
-| **Game / Runtime** | Unreal Engine 5.8, C++, Mass Entity, Mass Processor, NNE, ONNX |
+| **Game / Runtime** | Unreal Engine 5.9, C++, Mass Entity, Mass Processor, NNE, ONNX |
 | **Learning** | Python, PyTorch, PPO, GAE, FiLM, GRU, InfoNCE |
 | **Persona** | Frozen Qwen3 1,024D embedding, learned rank-16 projection, 64D conditioning |
 | **Execution** | Actor-Critic export, semantic action mapping, affordance zones, slot reservation |
@@ -124,7 +126,7 @@ Actions within the same broad category can differ in style and recovery. For exa
 
 High environment reward does not guarantee that a trajectory remains attributable to its generating persona. PCSP defines life-task and preference signals as environment reward while treating trajectory-persona alignment and policy separation as additional training objectives.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig6_persona_comparison.png" alt="Separation of life-task reward and persona consistency objectives" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 6. Persona traceability is optimized separately from the environment reward for maintaining daily life</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig6_persona_comparison.png" alt="Routes of three residents with different personas over 160 seconds" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 6. 160-second routes of three residents with different personas, picked from 1,024 that share one policy. Auxiliary losses are there to keep such differences traceable to the persona</figcaption></figure>
 
 ### 5.1 Environment reward
 
@@ -228,24 +230,28 @@ This evaluation did not establish a behavioral advantage for InfoNCE, so the cor
 
 Individual Actors, concurrent path requests, animation, and render proxies became bottlenecks before the policy network itself. In an earlier Actor baseline, movement failure rose from 0.2% at 64 NPCs to 4.7% at 96 and 44.9% at 128. ONNX calls were about 0.13-0.20 ms, but synchronized path demand reduced execution reliability.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig8_npcincerasing.png" alt="Frame cost, policy service time, and arrival throughput as Mass NPC count increases" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 8. Separating whole-frame scaling from per-decision policy time and per-NPC arrival throughput</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig8_npcincerasing.png" alt="Frame cost, policy service time, and arrival throughput as Mass NPC count increases" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 8. Frame time, policy time per decision, and arrivals per NPC by population. Arrivals per NPC fall at 1,024</figcaption></figure>
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig9_actor_mass_comparison.png" alt="Diagnostic frame-cost comparison between Actor and Mass execution" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 9. Diagnostic frame-cost comparison of the earlier Actor + PCSP and Mass + PCSP structures</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig9_actor_mass_comparison.png" alt="Diagnostic frame-cost comparison between Actor and Mass execution" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 9. Actor and Mass frame time measured in UE 5.9. Violet marks Actor after the neighbour-search fix</figcaption></figure>
 
 The Mass path stores persona ID, needs, intent, transform, destination, and bounded history in Fragments processed in batches. Decision cohorts and per-frame budgets spread inference requests, while logical zone capacity is connected to physical interaction-slot reservations.
 
-### Confirmed All-Mass scaling result
+### All-Mass scaling result (UE 5.9)
 
-| Mass NPCs | Frame mean (ms) | Aggregated window p95 (ms) | Mass arrivals/NPC/min |
+| Mass NPCs | Frame mean (ms) | p95 over all frames (ms) | Arrivals/NPC/min |
 | ---: | ---: | ---: | ---: |
-| 128 | 26.21 ± 0.07 | 29.16 ± 0.24 | 4.66 ± 0.11 |
-| 256 | 26.53 ± 0.15 | 29.68 ± 0.34 | 4.63 ± 0.09 |
-| 512 | 27.23 ± 0.07 | 31.02 ± 0.02 | 4.61 ± 0.09 |
-| 1,024 | 28.42 ± 0.17 | 34.14 ± 0.11 | 4.76 ± 0.06 |
+| 128 | 5.12 ± 0.03 | 6.50 ± 0.01 | 10.50 ± 0.05 |
+| 256 | 5.88 ± 0.02 | 7.75 ± 0.03 | 9.87 ± 0.11 |
+| 512 | 7.44 ± 0.04 | 10.93 ± 0.05 | 7.26 ± 0.16 |
+| 1,024 | 15.21 ± 0.14 | 22.30 ± 0.16 | 4.03 ± 0.07 |
 
-The benchmark was recorded on 2026-09-02 in UE 5.8 visible standalone at 800x450, using static Manny LOD1 HISM and zone-level movement. It used seeds 0/1/2 for each population, 12 runs total, with the first 5 seconds excluded from each 60-second run. Increasing population eightfold from 128 to 1,024 added 2.21 ms to mean frame cost while maintaining roughly 4.6-4.8 arrivals per NPC per minute.
+Measured on 2026-12-27 in an 800x450 window. Each population ran for 60 seconds with seeds 0/1/2, excluding the first 5 seconds. The 15.21 ms mean at 1,024 NPCs is about 66 FPS, but with a p95 of 22.30 ms not every frame stays above 60 FPS.
 
-A 28.42 ms mean corresponds to about 35.2 FPS; it does not claim 60 FPS or guarantee every frame remains above 30 FPS. The maximum 4.96x diagnostic gap in Fig 9 also includes differences in representation and movement semantics, so it is not presented as a pure “BT removal” speedup.
+**Arrivals per NPC did not hold.** They fell from 10.5 per minute at 128 NPCs to 4.0 at 1,024. Frame time alone would hide this, so both are reported. I have not yet analysed the cause.
+
+The earlier UE 5.8 benchmark (2026-09-02) recorded 28.42 ms and 4.76 arrivals per minute at 1,024 NPCs. The code and character representation have changed since, and the hardware was not recorded, so the difference cannot be credited to the engine upgrade.
+
+In Fig 9, Actor execution at 1,024 NPCs was 24.4x slower than Mass, and 10.8x slower after the neighbour-search fix in section 11. Movement and animation also differ, so this is not the effect of removing Behavior Trees alone.
 
 * * *
 
@@ -255,7 +261,7 @@ Creating a SkeletalMesh, AnimBP, and render proxy per NPC scales independently o
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig10_rendering-optimization-comparison.png" alt="Comparison of skeletal and instanced character representation pipelines" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 10. Per-NPC skeletal, shared-leader-pose, and Manny instancing measurements that led to the VAT + ISM pipeline</figcaption></figure>
 
-In the diagnostic smoke scene, Manny LOD1 instanced measured 114.54 ms versus 234.14 ms for per-NPC skeletal, a **51.1% lower** mean frame cost. This is a workload-specific diagnostic result, not a general GPU speedup for the final city. Sharing pose computation and sharing render objects are separate optimization problems.
+In the diagnostic smoke scene, Manny LOD1 instanced measured 114.54 ms versus 234.14 ms for per-NPC skeletal, a **51.1% lower** mean frame cost. This is a workload-specific diagnostic result, not a general GPU speedup for the final city. The current city uses new citizen characters instead of Manny: the 18 nearest the camera have skeletal animation, and the other 1,006 are drawn as instances. Sharing pose computation and sharing render objects are separate optimization problems.
 
 * * *
 
@@ -265,18 +271,39 @@ I compared accumulated BasePass time for simple cylinder instances and Manny LOD
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig11_cylinder.png" alt="Unreal Insights capture for cylinder objects" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 11. BasePass measurement for simple cylinder instances: approximately 13.20 ms</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig12_manny.png" alt="Unreal Insights capture for Manny objects" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 12. BasePass measurement for Manny LOD1 instances: approximately 32.73 ms</figcaption></figure></div>
 
-Applying Manny increased whole-frame cost by about 2.70 ms relative to placeholder geometry. The comparison showed that removing CPU animation alone was insufficient; vertex count, materials, shadows, draw submission, and VRAM needed independent GPU validation. The maximum size of 24 large textures was limited to 2,048, while animation data textures were not reduced by the same rule.
+Applying Manny increased whole-frame cost by about 2.70 ms relative to placeholder geometry. The comparison showed that removing CPU animation alone was insufficient; vertex count, materials, shadows, draw submission, and VRAM needed independent GPU validation. This was a UE 5.8 experiment with the previous city and the Manny character.
 
 * * *
 
-## 11. Asynchronous Policy Inference and the Game Thread Boundary
+## 11. Removing a Bottleneck and Checking Behavior
+
+### The bottleneck in Unreal Insights
+
+In one 517 ms frame with 1,024 Actors, a single scope, `PCSP_Spatial_SocialRefresh_Legacy`, took 378.5 ms (73%). In it, every NPC scanned every actor in the world to count its neighbours. Policy inference was not the bottleneck.
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig13a_insights_actor.png" alt="Unreal Insights capture of a frame with 1,024 Actors" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13a. 1,024 Actors, a 517 ms frame. The all-actor scan takes 378.5 ms</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig13b_insights_mass.png" alt="Unreal Insights capture of a frame with 1,024 Mass NPCs" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13b. 1,024 Mass NPCs, a 16.7 ms frame. Tracing adds overhead, so this differs from the benchmark</figcaption></figure></div>
+
+### An optimization that was faster but changed behavior
+
+Moving the neighbour search to a spatial grid on a worker cut frame time by more than half. Before making it the default, I also logged the original input at every decision and compared actions with the same policy and the same random numbers. **At 128 Actors, 19.2% of actions changed.** The grid only searched the surrounding 3x3 cells, so NPCs in quiet areas lost their neighbour input.
+
+The search now falls back to all agents when the nearby cells cannot settle the result, and an automated test checks it against the full scan.
+
+| Actors | Actions changed, before fix | Actions changed, after fix | Original method's own staleness error |
+| ---: | ---: | ---: | ---: |
+| 128 | 19.2% | 0.4% | 0.4% |
+| 512 | 4.9% | 1.0% | 1.0% |
+| 1,024 | 3.6% | 0.9% | 0.7% |
+
+With the fix, mean frame time at 1,024 Actors still fell from **370.7 ms to 164.1 ms**, and this search is now the default. No shift in overall action shares was detected, but three seeds are too few to prove the two are identical.
+
+### Asynchronous policy inference
 
 Workers never access UObjects directly. The Game Thread copies stable IDs, observations, and personas into POD snapshots. A dedicated NNE model instance dynamically batches up to 32 inputs on a worker, and completed results are committed by stable ID on a later Game Thread phase. The Game Thread does not block waiting for the next future.
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig13_multithread_optimization.png" alt="Moving bounded spatial-query and ONNX work off the Game Thread" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13. POD snapshots, dynamic batching, and non-blocking commits move only bounded work off the Game Thread</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig13_multithread_optimization.png" alt="Moving bounded spatial-query and ONNX work off the Game Thread" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 13. Frame time with the new neighbour search, actions changed before and after the fix, and Game Thread cost with worker inference</figcaption></figure>
 
-- In a 128-Actor, 30-second x 3-seed snapshot + uniform-grid pilot, scoped spatial-query GT cost changed from **637.85 to 85.90 ms per 30 seconds**, about 86.4% lower.
-- In a 16-Actor + 1,008-Mass pilot, ONNX-related GT cost changed from **1.142 to 0.045 ms/frame**, about 96.1% lower.
+- In a UE 5.8 pilot with 16 Actors + 1,008 Mass NPCs, ONNX-related GT cost changed from **1.142 to 0.045 ms/frame**, about 96.1% lower.
 - Separate worker inference cost was approximately 0.978 ms/frame.
 - Decision throughput changed by -0.6% and arrival throughput by -0.3% in the same short pilot.
 
@@ -288,15 +315,15 @@ The 96.1% value refers to the measured ONNX-related Game Thread scope, not total
 
 <figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig14_live-persona-source.png" alt="HUD comparing the personas and recent decisions of two NPCs" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 14. Natural-language personas, current actions, destinations, and recent decisions for a selected NPC and a pinned comparison NPC</figcaption></figure>
 
-The HUD selects a stable entity and displays Persona ID, name, occupation, age, and personality text. `NOW` connects the current semantic action to movement or interaction state, destination, and remaining distance. Recent history retains time-ordered decision samples. Pinning freezes a snapshot from a second NPC for side-by-side inspection.
+Selecting a resident in the HUD shows their number, persona ID, occupation, age, and personality text. Below the current action are the movement state, destination, and remaining distance, and `Sampled decisions` lists recent choices in time order. Pin freezes the record at that moment for side-by-side comparison with another resident.
 
-In Fig 14, the selected NPC chose `HygieneQuick` after `SocializeInitiate`, while the pinned record shows repeated `RestAlone`. This is a real example of different decision histories, but the NPCs also differ in needs, position, and time. The image alone does not establish a causal persona effect. That requires fixed-observation tests that vary only the persona vector and controlled repeated rollouts.
+In Fig 14, resident 1014, who enjoys time alone, chose `RestAlone` eight times in a row. The pinned resident 673 moved between `DeepStudy`, `SocializeInitiate`, `RestAlone`, and `HygieneQuick`. This is a real example of different decision histories, but the NPCs also differ in needs, position, and time. The image alone does not establish a causal persona effect. That requires fixed-observation tests that vary only the persona vector and controlled repeated rollouts.
 
 * * *
 
 ## 13. Reproducible Runtime Performance Validation
 
-<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig15_live-performance-source.png" alt="Runtime panel comparing FPS, CPU, policy latency, and throughput" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 15. Runtime performance panel separating persona effect, execution structure, and inference mode</figcaption></figure>
+<figure class="flex flex-col items-center my-8"><img src="/images/pcsp/fig15_live-performance-source.png" alt="Runtime panel comparing FPS, CPU, policy latency, and throughput" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 15. Runtime performance panel separating persona effect, execution structure, and inference mode. The values shown are from one demo run with other programs open</figcaption></figure>
 
 Each performance run follows `Fresh World -> Warm-up -> Record -> Validate`:
 
@@ -348,9 +375,9 @@ The deployment preserves input/output dimensions and research action indices, bu
 
 ## 15. Connecting 1,024 Decisions to Places in a City
 
-To convert the 20 research actions into visible world activity, the city contains 16 districts, 118 affordance zones, and 1,704 interaction slots. Zones provide destinations for 11 behavior categories; slots carry position, capacity, reservation state, and duration.
+To convert the 20 research actions into visible world activity, the city contains 16 districts, 118 affordance zones, and 1,704 interaction slots. Zones provide destinations for 10 behavior categories; slots carry position, capacity, reservation state, and duration.
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig17_dieselpunk-city-affordances.png" alt="Affordance zones and interaction slots across the city" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 17. Behavior destinations and interaction slots distributed across 16 districts</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig18_live_npc_routes.png" alt="Live NPC routes through the city" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 18. Live routes connecting policy decisions to zone selection, reservation, movement, and arrival records</figcaption></figure></div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start"><figure class="flex flex-col items-center"><img src="/images/pcsp/fig17_city_affordances.png" alt="Affordance zones and interaction slots across the city" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 17. Positions of the 118 zones and 1,704 slots, read from the running map</figcaption></figure><figure class="flex flex-col items-center"><img src="/images/pcsp/fig18_live_npc_routes.png" alt="Live NPC routes through the city" class="w-full rounded-lg shadow-md mb-2 modal-trigger cursor-pointer"><figcaption class="text-sm text-gray-500 italic font-sans text-center">Fig 18. Residents walking to the destinations the policy chose and interacting there</figcaption></figure></div>
 
 The Mass population is deterministically distributed across districts. Policy output maps through an affordance category to an available zone and interaction slot. Physical slot reservations, rather than logical capacity alone, make contention and completion observable when many NPCs choose the same destination.
 
@@ -361,7 +388,8 @@ The Mass population is deterministically distributed across districts. Policy ou
 - Converted text personas into a 64D condition for one shared Actor selecting priorities over 20 actions from a 33D state.
 - Combined PPO and FiLM conditioning with InfoNCE trajectory alignment and KL-based policy separation.
 - Evaluated environment reward, learned representation alignment, independent behavior statistics, and a human pilot as separate evidence.
-- Integrated Mass execution, affordance slots, instanced rendering, and asynchronous batch inference, confirming scaling to 1,024 NPCs under a specified All-Mass benchmark condition.
+- Integrated Mass execution, affordance slots, instanced rendering, and asynchronous batch inference, running 1,024 NPCs at a 15.2 ms mean frame time in the UE 5.9 All-Mass benchmark.
+- Used Unreal Insights to find the largest bottleneck in the Actor path, cut its frame time from 370.7 to 164.1 ms, and found and fixed a bug in that optimization that changed behavior.
 - Built reproducible validation with fixed conditions, warm-up exclusion, multiple seeds, and CSV/JSON export.
 
 The results do not claim that the current city demo sustains 1,024 NPCs at 60 FPS, nor that total FPS improved by 96.1%. Semantic alignment between Python and UE observations, Shipping-build performance in the new city, and long-horizon behavior quality remain explicit follow-up validation items. PCSP's main contribution is not only a shared model; it is the **end-to-end integration of learned decisions into a large game world with claims separated into measurable, auditable scopes**.
