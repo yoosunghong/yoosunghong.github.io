@@ -23,15 +23,17 @@
 
 * * *
 
-### Crosscourt 실험 로그로 본 이동 목표
+### Crosscourt에서 블루팀이 고른 이동 지점
 
-**영상 18초에서 흰 마름모를 따라가 보세요.** 왼쪽에서는 다섯 명이 모두 중앙 C 근처를 목표로 삼습니다. 오른쪽에서는 두 명이 B, 두 명이 D, 한 명이 E 근처를 선택합니다. 흰 마름모는 두 경기에서 같은 슬롯을 맡은 Strike의 목표이며, 아래 막대는 이 캐릭터가 받은 가중치 7개입니다.
+블루팀 다섯 명에게 1번부터 5번까지 번호를 붙였습니다. **각 번호와 선으로 이어진 작은 점이 EQS가 고른 다음 이동 지점입니다.** 왼쪽은 역할마다 미리 정한 가중치로, 오른쪽은 학습한 정책이 매번 계산한 가중치로 후보 지점에 점수를 매겼습니다.
 
-<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="수동 고정값과 동적 가중치는 어디를 고를까?" poster="/images/project1/decisions-ko.webp" src="/videos/project1/decisions-ko.mp4"><a href="/videos/project1/decisions-ko.mp4">수동 고정값과 동적 가중치는 어디를 고를까?</a></video><figcaption><button type="button" data-video-time="18">00:18 이동 목표 비교하기</button>Crosscourt · r1 B08E6 · 첫 48초를 2배속으로 재구성했습니다. 초 단위 기록 사이의 결정은 같은 시간 간격으로 배치했습니다.</figcaption></figure>
+<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="Crosscourt에서 고정 가중치와 동적 가중치로 고른 블루팀 다섯 명의 이동 지점" poster="/images/project1/decisions-ko.webp" src="/videos/project1/decisions-ko.mp4"><a href="/videos/project1/decisions-ko.mp4">Crosscourt 이동 지점 비교 영상</a></video><figcaption><button type="button" data-video-time="18">00:18 3번 Support가 고른 지점 비교</button>Crosscourt · r1 B08E6 · 첫 48초를 2배속으로 재구성했습니다. 아래 막대는 흰색으로 표시한 3번 Support의 EQS 가중치입니다.</figcaption></figure>
 
-같은 초기 배치에서 블루팀에 왼쪽은 역할별 수동 고정값(H)을, 오른쪽은 매 결정마다 정책이 출력한 값(D)을 적용했습니다. 화면의 점은 EQS가 고른 이동 목표를 나타냅니다. r1 본실험 144쌍 중 두 경기의 종료 시점 득점 차를 비교해 D−H가 중앙값에 가장 가까운 한 쌍을 골랐습니다.
+**두 경기 모두 3번 Support가 E를 맡았습니다.** 영상 18초(경기 36초)에 왼쪽 3번은 다른 네 명과 함께 중앙 거점 C 근처를 골랐습니다. 오른쪽에서는 1·2번이 B 쪽을, 4·5번이 D 쪽을 고르는 동안 3번은 C와 E 사이의 엄폐물 옆을 골랐습니다.
 
-이 로그와 아래 수치는 기존 Crosscourt 실험에서 나왔습니다. 두 실험의 모든 경기에서 처치 점수가 0이어서 교전이 없었을 가능성이 큽니다.
+r1 본실험에서 같은 배치로 시작한 144쌍 중 두 방식의 최종 점수 차이(D−H)가 중앙값에 가장 가까운 한 쌍을 골랐습니다. 경기 시간은 로그에 1초 단위로 남아 있어, 그 사이에 내린 결정은 시간순으로 같은 간격을 두고 표시했습니다.
+
+이 영상과 아래 실험 결과는 공격·회복 버그를 고치기 전의 기록입니다. r1과 r2 전 경기에서 처치 점수가 0점이어서 교전이 없었을 가능성이 큽니다.
 
 * * *
 

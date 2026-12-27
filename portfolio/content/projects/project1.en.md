@@ -23,15 +23,17 @@ Both matches share starting positions, roles and opponent tier. Scripted opponen
 
 * * *
 
-### Move targets from the Crosscourt logs
+### Where Blue chose to move on Crosscourt
 
-**Follow the white diamond at 0:18.** On the left, all five Blue agents target positions near C. On the right, two target B, two target D and one targets E. The diamond marks the target of the same Strike slot in each match. The bars show its seven received weights on the same scale.
+**Numbers 1–5 identify the five Blue teammates.** The small dot connected to each number marks the next destination EQS picked for that player. The match on the left uses fixed weights for each role. On the right, the learned policy sets new weights at each decision.
 
-<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="Where do hand-set and dynamic weights send the team?" poster="/images/project1/decisions-en.webp" src="/videos/project1/decisions-en.mp4"><a href="/videos/project1/decisions-en.mp4">Where do hand-set and dynamic weights send the team?</a></video><figcaption><button type="button" data-video-time="18">Compare move targets at 0:18</button>Crosscourt · r1 B08E6 · The first 48 seconds at 2× speed. Decisions are spaced evenly between recorded one-second ticks.</figcaption></figure>
+<figure class="project-media comparison-replay"><video controls muted playsinline preload="none" width="1600" height="1040" aria-label="Destinations for all five Blue players on Crosscourt with fixed and dynamic EQS weights" poster="/images/project1/decisions-en.webp" src="/videos/project1/decisions-en.mp4"><a href="/videos/project1/decisions-en.mp4">Compare destinations on Crosscourt</a></video><figcaption><button type="button" data-video-time="18">Compare Support #3 at 0:18</button>Crosscourt · r1 B08E6 · The first 48 seconds at 2× speed. The bars show the EQS weights for the Support player, #3 in white.</figcaption></figure>
 
-This replay uses two match logs with the same starting layout. Blue uses hand-set weights per role (H) on the left and policy outputs at each decision (D) on the right. Markers show the destinations selected by EQS. The decision logs do not track player movement. Of 144 pairs in the r1 test, this pair is closest to the median difference in final score margins (D−H).
+**Support #3 was assigned to E in both matches.** At 0:18 in the video (0:36 in the match), #3 on the left picked a spot near C along with the other four players. On the right, #1 and #2 chose spots near B, #4 and #5 near D, and #3 beside the wall between C and E.
 
-This replay and the reported results come from the earlier Crosscourt matches. Every match in both experiments recorded zero kill points, so combat may have been absent.
+Of the 144 matched pairs in the r1 test, this pair was closest to the median difference in final score margins (D−H). The logs recorded match time once a second, so the replay spaces decisions evenly between those timestamps.
+
+The replay and the results below come from Crosscourt matches played before the combat fix. Every match in r1 and r2 recorded zero kill points, so there may have been no combat.
 
 * * *
 
