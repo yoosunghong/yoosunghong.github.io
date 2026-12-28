@@ -40,6 +40,8 @@ export default function HomePage({ lang, navigate }) {
             <section id="news" aria-labelledby="news-heading">
                 <h2 id="news-heading">{lang === 'ko' ? '최근 소식' : 'News'}</h2>
                 <ul className="academic-news">
+                    <li><span className="academic-meta">2026.11</span><div>{lang === 'ko' ? '2026 G-STAR에서 게임을 전시했습니다.' : 'Exhibited a game at G-STAR 2026.'}</div></li>
+                    <li><span className="academic-meta">2026.10</span><div>{lang === 'ko' ? '게임 개발팀 ' : 'Joined the game development team '}<a href="https://www.teomestudio.com" target="_blank" rel="noopener noreferrer">Teome Studio</a>{lang === 'ko' ? '에서 활동을 시작했습니다.' : '.'}</div></li>
                     <li><span className="academic-meta">2026.07</span><div>{lang === 'ko' ? 'Astrapuffs (P3CO, Inc.)에서 AI Researcher, Game AI로 일을 시작했습니다.' : 'Joined Astrapuffs (P3CO, Inc.) as an AI Researcher, Game AI.'}</div></li>
                     <li><span className="academic-meta">2026.07</span><div>{detailLink('/publications/learned-coordination-conventions', 'Learned Coordination Conventions in Cooperative MARL')}{lang === 'ko' ? ' — ICML 2026 NExT-Game 워크숍 포스터 승인.' : ' — accepted as a poster at the ICML 2026 NExT-Game Workshop.'}</div></li>
                     <li><span className="academic-meta">2026.07</span><div>{lang === 'ko' ? 'OPIc Intermediate Mid 2 (IM2) 취득.' : 'Earned OPIc Intermediate Mid 2 (IM2).'}</div></li>

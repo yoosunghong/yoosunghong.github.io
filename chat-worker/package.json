@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "deploy": "npx wrangler@4.172.1 deploy"
+    "deploy": "npx wrangler@4.172.1 deploy",
+    "logs": "node scripts/logs.mjs"
   }
 }

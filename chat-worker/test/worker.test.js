@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { DatabaseSync } from 'node:sqlite'
 import { after, before, beforeEach, test } from 'node:test'
 import worker, { knowledgeLang } from '../src/index.js'
 import { retrieve } from '../src/retrieval.js'
@@ -65,6 +66,57 @@ test('earlier turns are passed as quoted conversation', async () => {
   body.messages.unshift({ role: 'user', text: 'first' }, { role: 'assistant', text: 'second' })
   await lines(await post(body))
   assert.match(received.body.input, /Visitor: first\n\nAssistant: second[\s\S]*더 자세히$/)
+})
+
+// The two D1 calls the worker uses, on a real SQLite database.
+const fakeD1 = () => {
+  const db = new DatabaseSync(':memory:')
+  const statement = (sql, values = []) => ({ bind: (...next) => statement(sql, next), run: () => db.prepare(sql).run(...values) })
+  return { prepare: (sql) => statement(sql), batch: async (list) => list.map((item) => item.run()), rows: () => db.prepare('SELECT * FROM chat_log ORDER BY id').all() }
+}
+const postLogged = async (body, read = lines) => {
+  const waiting = []
+  const response = await worker.fetch(new Request('https://yoosung.dev/api/chat', {
+    method: 'POST', headers: { Origin: 'https://yoosung.dev' }, body: JSON.stringify(body),
+  }), env, { waitUntil: (promise) => waiting.push(promise) })
+  const result = await read(response)
+  await Promise.all(waiting)
+  return result
+}
+
+test('logs each question with its answer, including failures', async () => {
+  env.DB = fakeD1()
+  await postLogged({ ...question(), session: 'abc-1' })
+  reply = { body: sse([delta('partial'), { event_type: 'error', error: { message: 'x' } }]) }
+  await postLogged({ ...question('다음'), session: 'bad session!' })
+  const rows = env.DB.rows().map(({ session, scope, lang, question: q, answer, status }) => [session, scope, lang, q, answer, status])
+  assert.deepEqual(rows, [
+    ['abc-1', 'project/demo', 'ko', '강점이 뭐야?', '안녕하세요', 'done'],
+    [null, 'project/demo', 'ko', '다음', 'partial', 'upstream'],
+  ])
+})
+
+test('logs an answer the visitor stopped, and a broken log never breaks the answer', async () => {
+  env.DB = fakeD1()
+  await postLogged(question(), (response) => response.body.cancel())
+  assert.equal(env.DB.rows()[0].status, 'stopped')
+  env.DB = { prepare: () => ({ bind: () => null }), batch: async () => { throw new Error('down') } }
+  assert.deepEqual((await postLogged(question())).at(-1), { done: true })
+})
+
+test('answers the suggested saju question as written, and adds the reading to the prompt for others', async () => {
+  await lines(await post(question()))
+  assert.doesNotMatch(received.body.system_instruction, /# SAJU/)
+  received = null
+  const [reading, end] = await lines(await post(question('사주를 알려주세요')))
+  assert.match(reading.text, /^양력 2000년[\s\S]*경금\(庚金\)[\s\S]*역할이 맞습니다\.$/)
+  assert.deepEqual([end, received], [{ done: true }, null])
+  await lines(await post(question('사주에서 직업운은 어때?')))
+  assert.match(received.body.system_instruction, /# SAJU[\s\S]*경금\(庚金\)/)
+  const followUp = question('더 자세히')
+  followUp.messages.unshift({ role: 'user', text: 'Read Yoosung’s saju (Four Pillars)' }, { role: 'assistant', text: '...' })
+  await lines(await post(followUp))
+  assert.match(received.body.system_instruction, /# SAJU/)
 })
 
 test('rejects other origins, bad input and unknown pages', async () => {

@@ -11,6 +11,11 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 # Secret, never in this file: npx wrangler secret put GEMINI_API_KEY
 
+# Chat logs. The first deploy creates this database and writes its database_id here; commit that line.
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-chat-logs"
+
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "1001"

@@ -133,7 +133,7 @@ const requestAnswer = async (id, lang) => {
         const response = await fetch(CHAT_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ scope: session.scope, lang, messages: history }),
+            body: JSON.stringify({ scope: session.scope, lang, session: session.id, messages: history }),
             signal: abort.signal,
         })
         if (!response.ok) {

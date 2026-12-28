@@ -1,8 +1,11 @@
 import { retrieve } from './retrieval.js'
 import { buildInput, buildSystemInstruction } from './prompt.js'
 import { streamAnswer } from './gemini.js'
+import { saveLog } from './log.js'
+import { sajuAnswer, sajuSection } from './saju.js'
 
 const SCOPE = /^(?:home|publications|(?:project|publication)\/[a-z0-9-]{1,80})$/
+const SESSION = /^[a-z0-9-]{1,40}$/
 const MAX_BODY = 60_000
 const MAX_QUESTION = 1000
 const MAX_ANSWER = 4000
@@ -22,7 +25,7 @@ const parseRequest = (raw) => {
   } catch {
     return null
   }
-  const { scope, lang, messages } = body ?? {}
+  const { scope, lang, session, messages } = body ?? {}
   if (typeof scope !== 'string' || !SCOPE.test(scope) || !['ko', 'en'].includes(lang) || !Array.isArray(messages)) return null
 
   const valid = messages.every((message) => ['user', 'assistant'].includes(message?.role) && typeof message.text === 'string' && message.text.trim())
@@ -32,6 +35,7 @@ const parseRequest = (raw) => {
   return {
     scope,
     lang,
+    session: typeof session === 'string' && SESSION.test(session) ? session : null,
     messages: messages.slice(-MAX_MESSAGES).map(({ role, text }) => ({
       role,
       text: text.slice(0, role === 'user' ? MAX_QUESTION : MAX_ANSWER),
@@ -54,7 +58,7 @@ export const knowledgeLang = (question, pageLang) => {
   return (question.match(/[a-z]{2,}/gi) ?? []).length >= 3 ? 'en' : pageLang
 }
 
-async function answer(request, env) {
+async function answer(request, env, ctx) {
   if (!env.ALLOW_ANY_ORIGIN && request.headers.get('Origin') !== env.SITE_ORIGIN) return json(403, { error: 'forbidden' })
   if (!env.GEMINI_API_KEY) return json(503, { error: 'not_configured' })
 
@@ -65,7 +69,7 @@ async function answer(request, env) {
 
   const parsed = parseRequest(await request.text())
   if (!parsed) return json(400, { error: 'bad_request' })
-  const { scope, lang, messages } = parsed
+  const { scope, lang, session, messages } = parsed
 
   const question = messages.at(-1).text
   const contentLang = knowledgeLang(question, lang)
@@ -82,6 +86,7 @@ async function answer(request, env) {
     kind: scope.split('/')[0],
     knowledge,
     passages,
+    saju: sajuSection(messages),
     lang,
     today: new Date().toISOString().slice(0, 10),
   })
@@ -89,18 +94,31 @@ async function answer(request, env) {
   // One JSON object per line: {text}, then {done} or {error}.
   const encoder = new TextEncoder()
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), TIMEOUT)
+  const timer = setTimeout(() => abort.abort('timeout'), TIMEOUT)
+  const createdAt = new Date().toISOString()
+  // Registered before the answer ends, so a visitor who leaves midway is still logged.
+  const { promise: logged, resolve: finishLog } = Promise.withResolvers()
+  ctx?.waitUntil(logged)
   const stream = new ReadableStream({
     async start(controller) {
+      let full = ''
+      let status = 'done'
       const send = (line) => {
         if (!abort.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`))
       }
       try {
-        for await (const text of streamAnswer({ env, system, input: buildInput(messages), signal: abort.signal })) send({ text })
+        const fixed = sajuAnswer(question)
+        const answers = fixed ? [fixed] : streamAnswer({ env, system, input: buildInput(messages), signal: abort.signal })
+        for await (const text of answers) {
+          full += text
+          send({ text })
+        }
         send({ done: true })
       } catch (error) {
         console.error('chat failed:', error.message)
-        send({ error: error.code === 'busy' ? 'busy' : 'upstream' })
+        const code = error.code === 'busy' ? 'busy' : 'upstream'
+        status = abort.signal.aborted ? abort.signal.reason : code
+        send({ error: code })
       } finally {
         clearTimeout(timer)
         try {
@@ -108,11 +126,12 @@ async function answer(request, env) {
         } catch {
           // The visitor already disconnected.
         }
+        finishLog(saveLog(env.DB, { createdAt, session, scope, lang, question, answer: full, status }))
       }
     },
     cancel() {
       clearTimeout(timer)
-      abort.abort()
+      abort.abort('stopped')
     },
   })
 
@@ -122,12 +141,12 @@ async function answer(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     // The widget asks this first and stays hidden until the backend is ready.
     if (request.method === 'GET') return json(200, { ready: Boolean(env.GEMINI_API_KEY) })
     if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' })
     try {
-      return await answer(request, env)
+      return await answer(request, env, ctx)
     } catch (error) {
       console.error('chat failed:', error)
       return json(500, { error: 'upstream' })

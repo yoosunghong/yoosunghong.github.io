@@ -19,7 +19,7 @@ export const copy = {
         thinking: '답변을 준비하고 있습니다',
         stopped: '답변을 중지했습니다.',
         unanswered: '답변을 받지 못했습니다.',
-        note: 'AI 답변은 틀릴 수 있습니다. 질문은 Google Gemini로 전송되니 개인정보는 입력하지 마세요.',
+        note: 'AI 답변은 틀릴 수 있습니다. 대화는 Google Gemini로 전송되고 사이트 운영자가 볼 수 있게 저장되니 개인정보는 입력하지 마세요.',
         errors: {
             rate_limited: '질문이 너무 빠릅니다. 1분 뒤에 다시 시도해 주세요.',
             busy: '지금은 AI 사용량이 많습니다. 잠시 뒤에 다시 시도해 주세요.',
@@ -33,7 +33,7 @@ export const copy = {
             publication: '이 논문의 내용을 바탕으로 답합니다.',
         },
         suggestions: {
-            home: ['가장 큰 강점이 무엇인가요?', '어떤 프로젝트부터 보면 좋을까요?', '게임 엔진 실무 경험이 있나요?'],
+            home: ['가장 큰 강점이 무엇인가요?', '어떤 프로젝트부터 보면 좋을까요?', '게임 엔진 실무 경험이 있나요?', '사주를 알려주세요'],
             publications: ['논문들의 공통 주제는 무엇인가요?', '가장 최근 연구를 요약해 주세요', '연구가 게임 개발에 어떻게 쓰이나요?'],
             project: ['이 프로젝트의 강점은 무엇인가요?', '가장 어려웠던 문제와 해결 방법은?', '직접 구현한 부분은 어디까지인가요?'],
             publication: ['이 논문을 쉽게 요약해 주세요', '핵심 기여는 무엇인가요?', '어떤 방법으로 검증했나요?'],
@@ -59,7 +59,7 @@ export const copy = {
         thinking: 'Preparing an answer',
         stopped: 'You stopped this answer.',
         unanswered: 'This question was not answered.',
-        note: 'AI answers can be wrong. Questions are sent to Google Gemini, so leave out personal details.',
+        note: 'AI answers can be wrong. Chats are sent to Google Gemini and saved for the site owner to read, so leave out personal details.',
         errors: {
             rate_limited: 'That was a lot of questions at once. Try again in a minute.',
             busy: 'The AI is at capacity right now. Try again shortly.',
@@ -73,7 +73,7 @@ export const copy = {
             publication: 'Answers based on this paper.',
         },
         suggestions: {
-            home: ['What is Yoosung’s biggest strength?', 'Which project should I look at first?', 'Any professional game-engine experience?'],
+            home: ['What is Yoosung’s biggest strength?', 'Which project should I look at first?', 'Any professional game-engine experience?', 'Read Yoosung’s saju (Four Pillars)'],
             publications: ['What theme connects these papers?', 'Summarize the most recent research', 'How does the research apply to game development?'],
             project: ['What is this project’s biggest strength?', 'What was the hardest problem, and how was it solved?', 'Which parts did Yoosung build?'],
             publication: ['Summarize this paper in plain words', 'What is the key contribution?', 'How was it validated?'],
