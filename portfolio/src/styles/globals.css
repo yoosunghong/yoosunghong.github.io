@@ -1158,6 +1158,99 @@ button, input, textarea, select {
         line-height: 1.72;
     }
 
+    /* Windows demo download, shown only once its link exists. */
+    .project-demo {
+        margin-bottom: 24px;
+        padding: clamp(20px, 2.4vw, 28px) clamp(20px, 2.6vw, 30px);
+        border: 1px solid var(--paper-rule);
+        border-radius: 10px;
+        font-size: 0.94em;
+        line-height: 1.7;
+    }
+
+    .project-detail-main .project-demo h2 {
+        margin: 0 0 6px;
+        color: var(--paper-accent);
+        font: 700 13px/1.5 var(--paper-sans);
+        letter-spacing: 0.06em;
+    }
+
+    .project-demo p {
+        margin: 0;
+    }
+
+    .project-demo-action {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        margin: 16px 0;
+        color: var(--paper-note);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .project-demo-action a {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 8px;
+        color: var(--color-bg);
+        background: var(--paper-accent);
+        font-size: 15px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.15s ease;
+    }
+
+    .project-demo-action a:hover,
+    .project-demo-action a:focus-visible {
+        background: var(--paper-strong);
+    }
+
+    .project-demo code,
+    .project-demo kbd {
+        font-family: var(--paper-mono);
+        font-size: 0.88em;
+    }
+
+    .project-demo ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 14px 0;
+        padding: 0;
+        list-style: none;
+        font-size: 14px;
+    }
+
+    .project-demo li {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .project-demo kbd {
+        min-width: 24px;
+        padding: 1px 6px;
+        border: 1px solid var(--paper-rule);
+        border-radius: 5px;
+        color: var(--paper-strong);
+        background: var(--paper-tint);
+        text-align: center;
+    }
+
+    .project-demo kbd:last-of-type {
+        margin-right: 4px;
+    }
+
+    .project-demo .project-demo-note {
+        color: var(--paper-note);
+        font-size: 13.5px;
+    }
+
     /* Summary of results, numbered so each claim can be found again. */
     .project-highlights {
         margin-bottom: 36px;

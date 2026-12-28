@@ -4,6 +4,7 @@ import { ArrowLeft, Github, Youtube } from 'lucide-react'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import ImageLightbox from '../ui/ImageLightbox'
+import ProjectDemo from '../sections/ProjectDemo'
 
 const createHeadingId = (text, index) => {
     const slug = text
@@ -632,6 +633,7 @@ function ProjectDetail({ project, lang, navigate }) {
                 )}
 
                 <div className="project-detail-main" ref={contentRef} onClick={handleMediaClick}>
+                    <ProjectDemo slug={project.slug} lang={lang} />
                     <section className="project-highlights">
                         <h2>{project.highlightsTitle?.[lang] || (lang === 'ko' ? '핵심 작업' : 'Key Work')}</h2>
                         <ul>
