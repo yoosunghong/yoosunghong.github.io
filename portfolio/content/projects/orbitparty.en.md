@@ -1,39 +1,56 @@
 ## About the game
 
-**ORBIT PARTY** is a third-person, physics-based arena survival game in development for Windows PC by Teome Studio. Gather cosmic matter scattered around the arena, grow a planet, then aim and throw it to knock opponents out of bounds.
+**ORBIT PARTY** is a physics-based party game in development at Teome Studio for Windows PC. As main director, I lead development and build the combat and online multiplayer systems in Unity 6 and C#.
 
-What you collect determines your planet’s traits. Firestone can inflict burn damage, while ice crystals can slow or stun opponents. Modes include free-for-all, team battles, duels, and deathmatch. Special rules can be combined, such as having the arena collapse from the edges or starting everyone with a giant planet.
+### When to throw
+
+A small planet can knock a rival off the edge of the arena. When opponents bunch up, it can pay to keep collecting matter for a wider blast. The trade-off is mobility. A heavy planet slows you down, and at size stage 3 you lose the ability to dash or tackle.
+
+<figure class="project-media">
+  <video controls playsinline preload="none" poster="/images/orbitparty/slam.webp?v=c46cc4e1" aria-label="An eight-player ring-out followed by a demonstration of the giant ice planet slam" src="/videos/orbitparty/gameplay.mp4?v=03cf739b"></video>
+  <figcaption>Eight bots battle on Lagoon Ring. At 0:12, the action moves to Little Orbit for a demonstration of ice crystal collection and the giant planet slam.</figcaption>
+</figure>
+
+**Planet size and trait level** grow independently. Fill the first gauge with 80% ice crystals and 20% rock and the planet has an 80% chance of gaining Freeze and a 20% chance of gaining Fragment. If it gains Freeze, collecting more ice crystals extends the freeze from two seconds at level 1 to five seconds at level 5. Other materials still make the planet bigger.
+
+### Planet Volley and Orbit Expedition
+
+In **Planet Volley**, two teams trade a single planet across a net. Touch it to return it, or jump to aim a smash. The planet grows with each touch and can turn into a bomb with a ten-second fuse. Get it over the net before it explodes. The first team to seven points wins.
+
+**Orbit Expedition** supports solo play and co-op for up to four players. In the first chapter, *Operation Supernova*, the crew fights through a factory in Teener City, charges an energy orb and takes on DPT-TITAN in the hangar. If a teammate falls, stand by the soul they leave behind to revive them.
+
+<div class="project-media-grid">
+  <figure class="project-media">
+    <img src="/images/orbitparty/volley.webp" loading="lazy" width="1600" height="900" alt="Red and Blue teams at the net under a planet with eight seconds left on its fuse">
+    <figcaption>Planet Volley with eight seconds left on the bomb timer</figcaption>
+  </figure>
+  <figure class="project-media">
+    <img src="/images/orbitparty/titan.webp" loading="lazy" width="1600" height="900" alt="A four-player expedition facing DPT-TITAN’s spinning fist in the hangar">
+    <figcaption>DPT-TITAN’s spinning attack in the first expedition</figcaption>
+  </figure>
+</div>
 
 ## Implementation
 
-As main director, Yoosung leads development and builds the gameplay and online multiplayer in Unity 6 and C#.
-
 ### 1. Host-authoritative multiplayer
 
-- **Authority:** The game uses Photon Fusion 2 in Host mode. Clients send only input; the host decides movement, matter pickup, throw collisions, damage, and eliminations.
-- **State sync:** Character state is replicated every tick, and clients interpolate what they receive. One-off events and effects, such as throws and explosions, are sent by RPC.
-- **Matching arena collapse:** Instead of sending the state of every tile, the host replicates a seed for the collapse order and the current step. Each client rebuilds the same order from them.
-- **Host migration in the lobby:** If the host disconnects in the lobby, the room passes to another participant. Migration during a match is not supported.
-- **Build compatibility:** A fingerprint of the game code and data is added to the room name, so mismatched builds cannot join the same room.
+- **Simulation and replication** · In Photon Fusion 2 Host mode, clients send input and the host resolves movement, pickups, collisions, damage and eliminations. Clients interpolate character states replicated each tick.
+- **Arena collapse** · The host sends a seed and the current collapse step. Each client reconstructs the order from those two values, saving the cost of sending every tile’s state.
+- **Co-op combat** · Replicated state includes stage objectives, boss health, fallen teammates’ positions and revival progress. RPCs trigger short-lived effects such as attack warnings and shockwaves.
+- **Room management** · If the host leaves the lobby, another participant takes over. A fingerprint of the game code and data in the room name keeps incompatible builds apart.
 
-### 2. Planet growth and throw collisions
+### 2. Projectile collisions and the giant slam
 
-- **Stats from matter:** The amount and mix of matter determine a planet’s size, mass, and gravity. These feed into blast radius, knockback, and movement speed, so a bigger planet hits harder but slows its carrier.
-- **Swept collision checks:** A SphereCast along each step keeps fast planets from passing through targets. Contacts on the same path are compared by distance, so a wall stops a planet before it reaches an opponent behind it.
-- **Planet against planet:** Two planets of similar durability merge into one larger explosion, while a much stronger one breaks through a planet an opponent is holding.
+- **Contact order** · A SphereCast checks the path a fast planet travels between frames. Comparing contact distances for terrain, characters and other planets ensures a wall stops a throw before it hits someone behind it.
+- **Planet collisions** · When two thrown planets have similar durability, they merge into a single larger blast. If one is much stronger, it breaks through and keeps flying with its remaining durability.
+- **Giant slam** · The host synchronizes the character’s position and action state. Each client moves its camera along the same path as the character leaps, lifts the planet and drives it into the arena. Other characters and projectiles pause during the sequence.
 
-### 3. AI bots
+### 3. AI and testing
 
-- **FSM and Utility AI:** Bots score gathering, attacking, dodging, surviving, and fleeing against the situation to choose their next action. Each bot wants a different amount of matter before attacking, which gives them different tendencies.
-- **Reading the terrain:** Bots avoid the predicted landing point of incoming planets. At a gap, they estimate their jump distance, then cross, wait, or go around.
-- **Shared input:** Players, bots, and remote players drive characters through the same input format, so they share movement and combat logic.
+- **Bot decisions** · A state machine and utility scores guide gathering, attacking and dodging. Arena bots predict impacts and estimate jump distances. Expedition bots revive teammates and move out of a boss’s attack zone.
+- **Automated multiplayer tests** · Players and bots share an input format, so development builds can route bot input through the same network path as player input. Automated sessions create a room, join it and start a match to compare host and client state.
+- **Rule tests** · Unity EditMode tests check weighted trait selection, upgrades from matching materials, effects at each level and the level cap.
 
-### 4. Testing and extensibility
+## Links
 
-- **Automated online tests:** Command-line options make development builds create a room, join it, and start a match, to check that host and client agree.
-- **Rule tests:** Unity EditMode tests cover combat rules, room state, save data, and character motion.
-- **Platform layer:** Store features such as achievements and saves sit behind an interface, so game code does not depend on a specific SDK.
-
-## Gameplay and launch updates
-
-The [30-second gameplay clips](https://teomestudio.com/orbitparty/#trailer) show the player’s perspective and an overview of the Asteroid Garden arena. Try the Planet Lab and join the wishlist on the [official Orbit Party page](https://teomestudio.com/orbitparty/).
+[Official website](https://teomestudio.com/orbitparty/) · [Gameplay trailer](https://teomestudio.com/orbitparty/#trailer)
