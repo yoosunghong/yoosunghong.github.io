@@ -1,10 +1,12 @@
 // Windows demo downloads shown at the top of the project pages.
 //
-// Paste each Google Drive share link into `url`. While it is empty, the page shows no
-// download block at all. Update `size` when a new zip is uploaded.
+// The zips are assets of the `demos` release in this repository. While `url` is empty, the
+// page shows no download block at all. Update `size` when a new zip is uploaded.
+const RELEASE = 'https://github.com/yoosunghong/yoosunghong.github.io/releases/download/demos'
+
 const demoDownloads = {
     'dynamic-eqs': {
-        url: '',
+        url: `${RELEASE}/DynamicEQS-Demo-Win64.zip`,
         size: '872 MB',
         exe: 'DEDemo.exe',
         summary: {
@@ -21,7 +23,7 @@ const demoDownloads = {
         ],
     },
     pcsp: {
-        url: '',
+        url: `${RELEASE}/PCSP-Demo-Win64.zip`,
         size: '452 MB',
         exe: 'PCSPDemo.exe',
         summary: {

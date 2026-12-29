@@ -8,7 +8,7 @@ const copy = {
         platform: 'Windows 10/11 64비트',
         controls: '조작',
         steps: (exe) => <>압축을 푼 뒤 <code>{exe}</code>를 실행하세요. 설치할 것은 없고, 메뉴에서 한국어와 영어를 고를 수 있습니다.</>,
-        warning: '서명하지 않은 앱이라 Windows가 “PC 보호” 경고를 띄울 수 있습니다. 추가 정보 → 실행을 누르면 열립니다. 파일이 커서 Google Drive가 바이러스 검사를 할 수 없다고 안내할 수도 있습니다.',
+        warning: '서명하지 않은 앱이라 Windows가 “PC 보호” 경고를 띄울 수 있습니다. 추가 정보 → 실행을 누르면 열립니다.',
     },
     en: {
         title: 'Try It Yourself',
@@ -16,7 +16,7 @@ const copy = {
         platform: 'Windows 10/11 64-bit',
         controls: 'Controls',
         steps: (exe) => <>Unzip and run <code>{exe}</code>. Nothing to install, and the menu switches between English and Korean.</>,
-        warning: 'The app is not signed, so Windows may show a “Windows protected your PC” warning. Choose More info → Run anyway to open it. Google Drive may also say the file is too large to scan for viruses.',
+        warning: 'The app is not signed, so Windows may show a “Windows protected your PC” warning. Choose More info → Run anyway to open it.',
     },
 }
 
@@ -30,7 +30,7 @@ function ProjectDemo({ slug, lang }) {
             <h2>{text.title}</h2>
             <p>{demo.summary[lang]}</p>
             <div className="project-demo-action">
-                <a href={demo.url} target="_blank" rel="noopener noreferrer">
+                <a href={demo.url}>
                     <Download size={17} aria-hidden="true" />
                     {text.button}
                 </a>
