@@ -19,7 +19,7 @@ export const copy = {
         thinking: '답변을 준비하고 있습니다',
         stopped: '답변을 중지했습니다.',
         unanswered: '답변을 받지 못했습니다.',
-        note: 'AI 답변은 틀릴 수 있습니다. 대화는 Google Gemini로 전송되니 개인정보는 입력하지 마세요.',
+        note: 'AI 답변은 틀릴 수 있습니다. 대화는 Google Gemini로 전송되고 저장되니 개인정보는 입력하지 마세요.',
         errors: {
             rate_limited: '질문이 너무 빠릅니다. 1분 뒤에 다시 시도해 주세요.',
             busy: '지금은 AI 사용량이 많습니다. 잠시 뒤에 다시 시도해 주세요.',
@@ -59,7 +59,7 @@ export const copy = {
         thinking: 'Preparing an answer',
         stopped: 'You stopped this answer.',
         unanswered: 'This question was not answered.',
-        note: 'AI answers can be wrong. Chats are sent to Google Gemini, so leave out personal details.',
+        note: 'AI answers can be wrong. Chats are sent to Google Gemini and saved, so leave out personal details.',
         errors: {
             rate_limited: 'That was a lot of questions at once. Try again in a minute.',
             busy: 'The AI is at capacity right now. Try again shortly.',
