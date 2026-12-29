@@ -29,7 +29,7 @@ Worker 코드를 고쳤을 때는 `npx wrangler@4.172.1 deploy`만 다시 실행
 - 터미널: `chat-worker`에서 `npm run logs` (최근 질문 50개, 대화별로 묶음). 개수를 바꾸려면 `npm run logs -- 200`
 - 웹: Cloudflare 대시보드 > Storage & Databases > D1 > `portfolio-chat-logs` > `chat_log` 테이블
 
-데이터베이스는 `wrangler deploy`를 처음 실행할 때 만들어지고 `wrangler.toml`에 `database_id`가 추가됩니다. 이 줄은 커밋합니다. 방문자가 채팅창에서 대화를 삭제해도 자신의 브라우저에서만 지워지고, 이 기록은 자동으로 삭제되지 않습니다. 로컬 개발 서버의 대화는 저장하지 않습니다.
+데이터베이스는 `wrangler deploy`를 처음 실행할 때 만들어졌고, 이후에는 이름으로 찾으므로 `database_id`를 적지 않아도 됩니다. 방문자가 채팅창에서 대화를 삭제해도 자신의 브라우저에서만 지워지고, 이 기록은 자동으로 삭제되지 않습니다. 로컬 개발 서버의 대화는 저장하지 않습니다.
 
 ## 로컬 실행
 
