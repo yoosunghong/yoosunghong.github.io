@@ -3,6 +3,7 @@ import { buildInput, buildSystemInstruction } from './prompt.js'
 import { streamAnswer } from './gemini.js'
 import { saveLog } from './log.js'
 import { sajuAnswer, sajuSection } from './saju.js'
+import { strengthAnswer, strengthSection } from './strength.js'
 
 const SCOPE = /^(?:home|publications|(?:project|publication)\/[a-z0-9-]{1,80})$/
 const SESSION = /^[a-z0-9-]{1,40}$/
@@ -86,8 +87,10 @@ async function answer(request, env, ctx) {
     kind: scope.split('/')[0],
     knowledge,
     passages,
+    strength: strengthSection(messages, contentLang),
     saju: sajuSection(messages),
     lang,
+    questionLang: contentLang,
     today: new Date().toISOString().slice(0, 10),
   })
 
@@ -107,7 +110,7 @@ async function answer(request, env, ctx) {
         if (!abort.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`))
       }
       try {
-        const fixed = sajuAnswer(question)
+        const fixed = sajuAnswer(question) ?? strengthAnswer(question, scope)
         const answers = fixed ? [fixed] : streamAnswer({ env, system, input: buildInput(messages), signal: abort.signal })
         for await (const text of answers) {
           full += text

@@ -61,6 +61,13 @@ test('streams answer text and finishes', async () => {
   assert.match(received.body.system_instruction, /오브젝트 풀링/)
 })
 
+test('tells the model which language the question is in, whatever the page language', async () => {
+  await lines(await post(question('What is the biggest strength?')))
+  assert.match(received.body.system_instruction, /looks like English\.$/)
+  await lines(await post({ ...question(), lang: 'en' }))
+  assert.match(received.body.system_instruction, /looks like Korean\.$/)
+})
+
 test('earlier turns are passed as quoted conversation', async () => {
   const body = question('더 자세히')
   body.messages.unshift({ role: 'user', text: 'first' }, { role: 'assistant', text: 'second' })
@@ -117,6 +124,21 @@ test('answers the suggested saju question as written, and adds the reading to th
   followUp.messages.unshift({ role: 'user', text: 'Read Yoosung’s saju (Four Pillars)' }, { role: 'assistant', text: '...' })
   await lines(await post(followUp))
   assert.match(received.body.system_instruction, /# SAJU/)
+})
+
+test('answers the suggested strength question as written, but not for a project page question', async () => {
+  const demo = env.loadKnowledge
+  env.loadKnowledge = async (file) => (file.startsWith('home.') ? knowledge : demo(file))
+  received = null
+  const [ko, end] = await lines(await post({ ...question('가장 큰 강점이 무엇인가요?'), scope: 'home' }))
+  assert.match(ko.text, /^홍유성 님의 가장 큰 강점은[\s\S]*ICML 2026[\s\S]*Schola/)
+  const [en] = await lines(await post({ ...question('What is Yoosung’s biggest strength?'), lang: 'en', scope: 'home' }))
+  assert.match(en.text, /^Yoosung’s biggest strength[\s\S]*ICML 2026[\s\S]*Schola/)
+  assert.deepEqual([end, received], [{ done: true }, null])
+  await lines(await post(question('가장 큰 강점이 무엇인가요?')))
+  assert.match(received.body.system_instruction, /# YOOSUNG'S STRENGTHS/)
+  await lines(await post(question('더 자세히')))
+  assert.doesNotMatch(received.body.system_instruction, /# YOOSUNG'S STRENGTHS/)
 })
 
 test('rejects other origins, bad input and unknown pages', async () => {
