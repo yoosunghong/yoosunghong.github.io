@@ -13,6 +13,23 @@ A small planet can knock a rival off the edge of the arena. When opponents bunch
 
 **Planet size and trait level** grow independently. Fill the first gauge with 80% ice crystals and 20% rock and the planet has an 80% chance of gaining Freeze and a 20% chance of gaining Fragment. If it gains Freeze, collecting more ice crystals extends the freeze from two seconds at level 1 to five seconds at level 5. Other materials still make the planet bigger.
 
+### Maps that change the fight
+
+In **Zero-G Laboratory**, players float through the air instead of running across a floor. Thrown planets speed up each time they bounce off a wall, and the bounce limit rises from three to seven as the match goes on. Translucent gravity streams offer a fast way across, but robots around the field fire energy orbs that knock players away.
+
+In **Teener City Robot Factory**, the arena is as dangerous as your rivals. Hammers, claws, presses and welding lasers take turns, with orange markings showing where each will strike. Conveyor belts along the edge carry anyone standing on them toward the grinders in the corners.
+
+<div class="project-media-grid">
+  <figure class="project-media">
+    <img src="/gifs/orbitparty/zero-g.gif?v=8a4b21b4" loading="lazy" width="720" height="404" alt="Players floating and throwing planets inside blue laser walls while robots fire energy orbs">
+    <figcaption>Zero-G Laboratory. Planets and energy orbs bounce off the walls from every direction.</figcaption>
+  </figure>
+  <figure class="project-media">
+    <img src="/gifs/orbitparty/robot-factory.gif?v=c6493942" loading="lazy" width="720" height="404" alt="A hammer arm sweeping an orange warning lane and a claw arm reaching over the middle of the arena">
+    <figcaption>Teener City Robot Factory. The hammer sweeps its warning lane, then the claw reaches for a player.</figcaption>
+  </figure>
+</div>
+
 ### Planet Volley and Orbit Expedition
 
 In **Planet Volley**, two teams trade a single planet across a net. Touch it to return it, or jump to aim a smash. The planet grows with each touch and can turn into a bomb with a ten-second fuse. Get it over the net before it explodes. The first team to seven points wins.
