@@ -22,10 +22,10 @@ export default function HomePage({ lang, navigate }) {
             <section className={`academic-intro${SHOW_PROFILE_IMAGE ? '' : ' no-portrait'}`} aria-labelledby="profile-name">
                 <div>
                     <h1 id="profile-name">{personalInfo.name[lang]}</h1>
-                    <p className="academic-role">{lang === 'ko' ? '게임 AI 연구 · 엔지니어링' : 'Game AI Research & Engineering'}</p>
+                    <p className="academic-role">{lang === 'ko' ? '게임 개발 · 시뮬레이션 · AI 연구 및 엔지니어링' : 'Game Development · Simulation · AI Research & Engineering'}</p>
                     <p>{lang === 'ko'
-                        ? '게임 플레이 경험을 향상시키는 AI 시스템을 연구하고 개발합니다. 강화학습과 대규모 언어 모델을 게임 엔진에 연결하여 NPC의 의사결정, 협력 행동, 인터랙티브 시뮬레이션을 탐구합니다.'
-                        : 'I research and build AI systems for games. My work connects reinforcement learning and large language models with game engines, exploring NPC decision-making, cooperative behavior, and interactive simulation.'}</p>
+                        ? 'Unreal Engine과 Unity로 게임 및 시뮬레이션 환경을 구축하고, 그 안에서 동작하는 AI를 연구·개발합니다. 최신 논문을 바탕으로 기술 트렌드를 분석해 벤치마크 환경을 설계하며, 모델 학습과 실험부터 추론 최적화, 실제 시스템 통합까지 전 과정을 수행한 엔지니어링 실무 경험을 보유하고 있습니다. 최근에는 AI 에이전트 기반의 워크플로우 구축에 깊은 관심을 가지고 있습니다.'
+                        : 'I build game and simulation environments with Unreal Engine and Unity, and research and develop the AI that runs inside them. I analyze technical trends from recent papers to design benchmark environments, and have hands-on engineering experience across the full process, from model training and experiments to inference optimization and integration into real systems. Recently, I have been deeply interested in building workflows based on AI agents.'}</p>
                     <div className="academic-contact">
                         <a href={`mailto:${personalInfo.email}`}>Email</a><span>/</span>
                         <a href={personalInfo.blog} target="_blank" rel="noopener noreferrer">Notion</a><span>/</span>
