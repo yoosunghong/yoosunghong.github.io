@@ -101,7 +101,7 @@ const projectFacts = (project, lang, onPage = false) => [
     project.description[lang],
     caveatLine(project, lang, onPage),
     keywordLine(project, lang),
-    project.period && `${label(lang, '기간', 'Period')}: ${project.period}`,
+    project.period && `${label(lang, '기간', 'Period')}: ${project.period[lang] ?? project.period}`,
     project.team && `${label(lang, '팀 규모', 'Team')}: ${project.team[lang]}`,
     roleLine(project, lang),
     project.tags && `${label(lang, '기술', 'Technologies')}: ${project.tags.join(', ')}`,

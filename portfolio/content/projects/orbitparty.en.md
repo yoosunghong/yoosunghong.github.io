@@ -4,10 +4,10 @@
 
 ### When to throw
 
-A small planet can knock a rival off the edge of the arena. When opponents bunch up, it can pay to keep collecting matter for a wider blast. The trade-off is mobility. A heavy planet slows you down, and at size stage 3 you lose the ability to dash or tackle.
+A small planet can knock a rival off the edge of the arena. When opponents bunch up, it can pay to keep collecting matter for a wider blast. The trade-off is mobility. A heavy planet slows you down, and at size stage 3 you lose the ability to tackle.
 
 <figure class="project-media">
-  <video controls playsinline preload="none" poster="/images/orbitparty/slam.webp?v=c46cc4e1" aria-label="An eight-player ring-out followed by a demonstration of the giant ice planet slam" src="/videos/orbitparty/gameplay.mp4?v=03cf739b"></video>
+  <video controls playsinline preload="none" poster="/images/orbitparty/slam.webp?v=1f5d5edf" aria-label="An eight-player ring-out followed by a demonstration of the giant ice planet slam" src="/videos/orbitparty/gameplay.mp4?v=9f3c760c"></video>
   <figcaption>Eight bots battle on Lagoon Ring. At 0:12, the action moves to Little Orbit for a demonstration of ice crystal collection and the giant planet slam.</figcaption>
 </figure>
 
@@ -21,11 +21,11 @@ In **Planet Volley**, two teams trade a single planet across a net. Touch it to 
 
 <div class="project-media-grid">
   <figure class="project-media">
-    <img src="/images/orbitparty/volley.webp" loading="lazy" width="1600" height="900" alt="Red and Blue teams at the net under a planet with eight seconds left on its fuse">
+    <img src="/images/orbitparty/volley.webp?v=cbb8ff2a" loading="lazy" width="1600" height="900" alt="A bomb planet with eight seconds on its fuse dropping into the Blue team’s court beside its landing marker">
     <figcaption>Planet Volley with eight seconds left on the bomb timer</figcaption>
   </figure>
   <figure class="project-media">
-    <img src="/images/orbitparty/titan.webp" loading="lazy" width="1600" height="900" alt="A four-player expedition facing DPT-TITAN’s spinning fist in the hangar">
+    <img src="/images/orbitparty/titan.webp?v=4cbd814a" loading="lazy" width="1600" height="900" alt="A four-player expedition facing DPT-TITAN’s spinning fist in the hangar">
     <figcaption>DPT-TITAN’s spinning attack in the first expedition</figcaption>
   </figure>
 </div>

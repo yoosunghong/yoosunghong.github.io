@@ -561,7 +561,7 @@ function ProjectDetail({ project, lang, navigate }) {
                         {project.period && (
                             <div>
                                 <dt>{lang === 'ko' ? '기간' : 'Period'}</dt>
-                                <dd>{project.period}</dd>
+                                <dd>{project.period[lang] ?? project.period}</dd>
                             </div>
                         )}
                         {project.team && (

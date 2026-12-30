@@ -75,7 +75,7 @@ export default function HomePage({ lang, navigate }) {
                             {detailLink(`/projects/${project.slug}`, <img className="academic-preview academic-project-preview" src={project.gif || project.image} alt={project.title[lang]} loading="lazy" />)}
                             <div>
                             <h3>{detailLink(`/projects/${project.slug}`, project.title[lang])}</h3>
-                            <p className="academic-meta">{project.period}</p>
+                            <p className="academic-meta">{project.period?.[lang] ?? project.period}</p>
                             <p>{project.description[lang]}</p>
                             </div>
                         </article>

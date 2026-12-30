@@ -4,10 +4,10 @@
 
 ### 언제 던질 것인가
 
-상대가 가장자리에 서 있다면 작은 행성 하나로도 경기장 밖으로 밀어낼 수 있습니다. 반대로 여러 명이 한곳에 몰렸다면 행성을 더 키워 넓은 범위를 노릴 수 있습니다. 다만 행성이 무거워질수록 이동이 느려지고, 크기 3단계부터는 대시와 태클도 쓸 수 없습니다.
+상대가 가장자리에 서 있다면 작은 행성 하나로도 경기장 밖으로 밀어낼 수 있습니다. 반대로 여러 명이 한곳에 몰렸다면 행성을 더 키워 넓은 범위를 노릴 수 있습니다. 다만 행성이 무거워질수록 이동이 느려지고, 크기 3단계부터는 태클도 쓸 수 없습니다.
 
 <figure class="project-media">
-  <video controls playsinline preload="none" poster="/images/orbitparty/slam.webp?v=c46cc4e1" aria-label="8인 개인전의 장외 처치와 얼음 행성 내려찍기 시연" src="/videos/orbitparty/gameplay.mp4?v=03cf739b"></video>
+  <video controls playsinline preload="none" poster="/images/orbitparty/slam.webp?v=1f5d5edf" aria-label="8인 개인전의 장외 처치와 얼음 행성 내려찍기 시연" src="/videos/orbitparty/gameplay.mp4?v=9f3c760c"></video>
   <figcaption>라군 링에서 AI 봇 8명이 벌이는 개인전입니다. 12초부터는 리틀 오빗에서 얼음 결정을 모아 거대 행성을 내려찍는 시연이 이어집니다.</figcaption>
 </figure>
 
@@ -21,11 +21,11 @@
 
 <div class="project-media-grid">
   <figure class="project-media">
-    <img src="/images/orbitparty/volley.webp" loading="lazy" width="1600" height="900" alt="네트 앞에 모인 두 팀과 숫자 8이 표시된 폭탄 행성">
+    <img src="/images/orbitparty/volley.webp?v=cbb8ff2a" loading="lazy" width="1600" height="900" alt="블루 팀 코트로 넘어온, 숫자 8이 표시된 폭탄 행성과 바닥의 낙하 지점 표시">
     <figcaption>행성 배구에서 폭탄이 터지기까지 남은 시간은 8초입니다.</figcaption>
   </figure>
   <figure class="project-media">
-    <img src="/images/orbitparty/titan.webp" loading="lazy" width="1600" height="900" alt="오르빗 원정 4인 파티가 격납고에서 마주한 DPT-타이탄">
+    <img src="/images/orbitparty/titan.webp?v=4cbd814a" loading="lazy" width="1600" height="900" alt="오르빗 원정 4인 파티가 격납고에서 마주한 DPT-타이탄">
     <figcaption>오르빗 원정 첫 챕터에서 DPT-타이탄이 회전 공격을 펼칩니다.</figcaption>
   </figure>
 </div>
