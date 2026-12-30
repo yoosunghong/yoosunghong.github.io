@@ -24,7 +24,7 @@ const demoDownloads = {
     },
     pcsp: {
         url: `${RELEASE}/PCSP-Demo-Win64.zip`,
-        size: '452 MB',
+        size: '454 MB',
         exe: 'PCSPDemo.exe',
         summary: {
             ko: '300가지 페르소나를 나눠 가진 주민 1,024명의 도시를 위에서 관찰하거나 직접 걸어 다니고, 두 주민의 행동을 비교할 수 있습니다.',
